@@ -4,27 +4,26 @@ __lua__
 -- box
 bx,by=10,128-10-1
 bw,bh=128-bx*2,10
---boundary
-bmin,bmax=bx-1,bx+bw-5
---player
-x,y = bx-1,by-8
+-- player
+x,y = (128-7)/2,by-8
+-- boundary
+bmin,bmax=bx,bx+bw-5
 
 function _init()
 end
 
 function _update()
+  if (btn(⬅️) and x>bmin) x-=1
+  if (btn(➡️) and x<bmax) x+=1
 end
 
 function _draw()
   cls()
   rect(bx,by,bx+bw,by+bh,12)
-  sspr(8,0,7,8,bmin,y)
-  -- sspr(8,0,7,8,bmax,y)
+  sspr(8,0,7,8,x,y)
 end
 
-
 -- [[ todo:
--- movment
 -- me shooting
 -- enemy
 -- enemy shooting
