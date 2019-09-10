@@ -2,40 +2,78 @@ pico-8 cartridge // http://www.pico-8.com
 version 18
 __lua__
 -- box
-bx,by=10,128-10-1
+bx,by=16,128-16-1
 bw,bh=128-bx*2,10
 -- player
 x,y = (128-7)/2,by-8
 -- boundary
 bmin,bmax=bx,bx+bw-5
+-- shot: length, color, speed
+slen,scol,sspeed=4,7,3
+-- extra tank: first location, space, remaining
+etx,esp,etn=bx+3,10,3
 
 function _init()
+  s = new_shot()
 end
 
 function _update()
   if (btn(⬅️) and x>bmin) x-=1
   if (btn(➡️) and x<bmax) x+=1
+  if (btn(🅾️) and not s.vis) then
+    s.vis,s.x,s.y = true,x+3,y
+  end
+  update_shot()
 end
 
 function _draw()
   cls()
-  rect(bx,by,bx+bw,by+bh,12)
-  spr(1,x,y)
+  draw_box()
+  draw_extra()
+  draw_shot()
+  draw_tank()
+  draw_alien()
+end
+
+function draw_box() rect(bx,by,bx+bw,by+bh,12) end
+function draw_tank() spr(1,x,y) end
+function draw_extra()
+  for n=1,etn do
+    spr(1, etx+(n-1)*esp, by+2)
+  end
+end
+
+function new_shot() return {x=x,y=y,vis=false} end
+function draw_shot()
+  if s.vis then
+    line(s.x,s.y,s.x,s.y+slen,scol)
+  end
+end
+function update_shot()
+  if (not s.vis) return
+  if s.y > -slen then
+    s.y -= sspeed
+  else
+    s.vis = false
+  end
+end
+
+function draw_alien()
   for row=0,4 do
     for col=0,6 do
-      spr(3,col*16,row*10)
+      spr(2,col*14,row*11)
     end
   end
 end
 
 --[[
 todo:
-- me shooting
 - enemy moving
 - enemy beeing killed
 - enemy shooting back
 - shields
-- shields collision 
+- shields collision
+- extra_tank stuff
 ]]
 __gfx__
 00000000000c00008000000800000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
