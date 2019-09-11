@@ -17,8 +17,11 @@ as,atime,alen = 1,10,4
 ax,ay = 0,0
 axmin,axmax,aymax,aymin = 0,0,0,0
 astate,adown,adowni = "right",0,1
-
-debug=true
+col_free,col_touch = 3,10
+-- game_state
+state="fight"
+-- debug
+debug=false
 
 function _init()
   s = new_shot()
@@ -33,7 +36,7 @@ function init_alien()
       local xmin,xmax,ymin,ymax=col*14,col*14+7,row*11,row*11+7
       if (xmax > axmax) axmax = xmax
       if (ymax > aymax) aymax = ymax
-      add(alien, {spr={2,3}, x=xmin,y=ymin})
+      add(alien, {spr={2,3}, x=xmin,y=ymin,col=col_free})
     end
   end
 end
@@ -47,7 +50,10 @@ function _update()
   end
 
   update_shot()
-  update_alien()
+  if (state=="fight") then
+    update_alien()
+    detect_alien_hit()
+  end
 end
 
 function _draw()
@@ -68,6 +74,7 @@ function draw_extra()
 end
 function draw_alien()
   if (debug) rect(axmin+ax,aymin+ay,axmax+ax,aymax+ay)
+  if (debug) foreach(alien, function(a) rect(a.x+ax,a.y+ay,a.x+ax+7,a.y+ay+7, a.col) end)
   foreach(alien, function(a) spr(a.spr[as],a.x+ax,a.y+ay) end)
 end
 function update_alien()
@@ -92,6 +99,43 @@ function update_alien()
     end
   end
 end
+
+function detect_alien_hit()
+  local does_touch = false
+  if (s.vis == false) return
+  for a in all(alien) do
+    --{a.x+ax,a.y+ay,a.x+ax+7,a.y+ay+7}
+    if ((ax+a.x <= s.x and s.x <= ax+a.x+8)
+        and ((ay+a.y <= s.y and s.y <= ay+a.y+8)
+         or  (ay+a.y <= s.y+slen and s.y+slen <= ay+a.y+8)))
+    then
+       does_touch = true
+       del(alien, a)
+       if (debug) a.col = col_touch
+       if (debug) printh("Now " .. #alien .. " alien left")
+       if (debug) printh(tostring(alien))
+       s.vis = false
+
+       if (#alien == 0) then
+         state="mid"
+         return
+       end
+
+       axmin,aymin,axmax,aymax = alien[1].x,alien[1].y,alien[1].x+7,alien[1].y+7
+       for am in all(alien) do
+         local xmin,ymin,xmax,ymax=am.x,am.y,am.x+7,am.y+7
+         if (xmin < axmin) axmin = xmin
+         if (ymin < aymin) aymin = ymin
+         if (xmax > axmax) axmax = xmax
+         if (ymax > aymax) aymax = ymax
+       end
+       return
+    elseif (debug) then
+      a.col = col_free
+    end
+  end
+end
+
 function new_shot() return {x=x,y=y,vis=false} end
 function draw_shot()
   if s.vis then
@@ -107,12 +151,23 @@ function update_shot()
   end
 end
 
+function tostring(any)
+  if (type(any)~="table") return tostr(any)
+  local str = "{"
+  for k,v in pairs(any) do
+    if (str~="{") str=str..","
+    str=str..tostring(k).."="..tostring(v)
+  end
+  return str.."}"
+end
+
 --[[
 todo:
-- enemy beeing killed
+- enemy speed higher with less aliens
 - enemy shooting back
 - shields
 - shields collision
+. sound steps, shot
 - extra_tank replacement
 ]]
 __gfx__
