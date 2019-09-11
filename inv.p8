@@ -16,9 +16,9 @@ etx,esp,etn=bx+3,10,3
 as,atime,alen = 1,10,4
 ax,ay = 0,0
 axmin,axmax,aymax,aymin = 0,0,0,0
-astate,adown = "right",0
+astate,adown,adowni = "right",0,1
 
-debug=True
+debug=true
 
 function _init()
   s = new_shot()
@@ -30,7 +30,7 @@ function init_alien()
   alien = {}
   for row=0,4 do
     for col=0,6 do
-      local xmin,xmax,ymin,ymax=col*14,col*14+8,row*11,row*11+8
+      local xmin,xmax,ymin,ymax=col*14,col*14+7,row*11,row*11+7
       if (xmax > axmax) axmax = xmax
       if (ymax > aymax) aymax = ymax
       add(alien, {spr={2,3}, x=xmin,y=ymin})
@@ -67,21 +67,21 @@ function draw_extra()
   end
 end
 function draw_alien()
+  if (debug) rect(axmin+ax,aymin+ay,axmax+ax,aymax+ay)
   foreach(alien, function(a) spr(a.spr[as],a.x+ax,a.y+ay) end)
-  if (debug == True) rect(axmin+ax,aymin+ay,axmax+ax,aymax+ay)
 end
 function update_alien()
   if (time % atime == 0) then
-    if (as == 1) then as = 2 else as = 1 end
+    if (as == 1) as = 2 else as = 1
     if (astate == "right" and adown == 0) then
       if (axmax+ax+alen > 128) then
-        astate,adown = "left",2
+        astate,adown = "left",adowni
       else
         ax += alen
       end
     elseif (astate == "left" and adown == 0) then
       if (axmin+ax-alen < 0) then
-        astate,adown = "right",2
+        astate,adown = "right",adowni
       else
         ax -= alen
       end
