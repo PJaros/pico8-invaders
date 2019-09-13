@@ -9,21 +9,22 @@ x,y = (128-7)/2,by-8
 -- boundary
 bmin,bmax=bx,bx+bw-5
 -- shot: length, color, speed
-slen,scol,sspeed=4,7,3
+slen,scol,sspeed=4,7,5
 -- extra tank: first location, space, remaining
 etx,esp,etn=bx+3,10,3
 -- alien_step
-as,atime,alen = 1,10,4
+default_atime,default_alen = 10,2
+as,atime,alen = 1,default_atime,default_alen
 ax,ay = 0,0
 axmin,axmax,aymax,aymin = 0,0,0,0
-astate,adown,adowni = "right",0,1
+astate,adown,adowni,adown_len = "right",0,2,3
 col_free,col_touch = 3,10
-a_shot,a_shot_size,a_shot_col = {{x=100,y=100}},6,7
+a_shot,a_shot_size,a_shot_speed,a_shot_col = {},6,3,7
 a_lowest = {}
 -- game_state
 state="fight"
 -- debug
-debug=true
+debug=false
 
 
 function _init()
@@ -43,21 +44,26 @@ function init_alien()
   end
 end
 function init_a_boundary()
-  axmin,aymin,axmax,aymax = alien[1].x,alien[1].y,alien[1].x+7,alien[1].y+7
-  for am in all(alien) do
-    local xmin,ymin,xmax,ymax=am.x,am.y,am.x+7,am.y+7
-    if (xmin < axmin) axmin = xmin
-    if (ymin < aymin) aymin = ymin
-    if (xmax > axmax) axmax = xmax
-    if (ymax > aymax) aymax = ymax
+  if (#alien == 0) then
+    axmin,axmax,aymax,aymin = 0,0,0,0
+  else
+    axmin,aymin,axmax,aymax = alien[1].x,alien[1].y,alien[1].x+7,alien[1].y+7
+    for am in all(alien) do
+      local xmin,ymin,xmax,ymax=am.x,am.y,am.x+7,am.y+7
+      if (xmin < axmin) axmin = xmin
+      if (ymin < aymin) aymin = ymin
+      if (xmax > axmax) axmax = xmax
+      if (ymax > aymax) aymax = ymax
+    end
   end
 end
 function init_a_lowest()
   local column = {}
+  a_lowest = {}
+  if (#alien == 0) return
   for a in all(alien) do
     if (column[a.x] == nil or column[a.x].y < a.y) column[a.x] = a
   end
-  a_lowest = {}
   for _,v in pairs(column) do
     add(a_lowest, v)
   end
@@ -71,21 +77,27 @@ function _update()
     s.vis,s.x,s.y = true,x+3,y
   end
 
-  update_shot()
+  if (state ~= "stop") then
+    update_shot()
+    update_move_a_shot()
+  end
   if (state=="fight") then
+    update_aline_speed()
     update_alien()
+    detect_shot_ground_hit()
     detect_alien_hit()
+    update_generate_a_shot()
   end
 end
 
 function _draw()
   cls()
-  draw_box()
   draw_extra()
   draw_shot()
   draw_tank()
-  draw_alien()
   draw_alien_shot()
+  draw_alien()
+  draw_box()
 end
 function draw_tank() spr(1,x,y) end
 function draw_box() rect(bx,by,bx+bw,by+bh,12) end
@@ -97,7 +109,7 @@ end
 function draw_alien_shot()
   for as in all(a_shot) do
     for i=0,a_shot_size-1 do
-      pset((as.x+i+1)%2, as.y+i, a_shot_col)
+      pset(as.x+((as.y+i)%2), as.y+i, a_shot_col)
     end
   end
 end
@@ -108,6 +120,14 @@ function draw_alien()
   foreach(alien, function(a) spr(a.spr[as],a.x+ax,a.y+ay) end)
 end
 
+function update_aline_speed()
+  if (15 > #alien and #alien > 5) atime = 5
+  if (5 >= #alien and #alien > 3) atime = 4
+  if (3 == #alien) atime,alen = 3,3
+  if (2 == #alien) atime,alen = 2,4
+  if (1 == #alien) atime,alen = 1,4
+  if (0 == #alien) atime,alen = default_atime,default_alen
+end
 function update_alien()
   if (time % atime == 0) then
     if (as == 1) as = 2 else as = 1
@@ -125,10 +145,22 @@ function update_alien()
       end
     end
     if (adown > 0) then
-      ay += alen
+      ay += adown_len
       adown-= 1
     end
   end
+end
+function update_move_a_shot()
+  foreach(a_shot, function(a) a.y += a_shot_speed end)
+end
+function update_generate_a_shot()
+  if (#a_lowest == 0) return
+  if (rnd(1) > 0.05) return
+  local k = flr(rnd(#a_lowest)+1)
+  local v = a_lowest[k]
+  add(a_shot, {x=v.x+ax+3, y=v.y+ay+3})
+  draw_shot()
+  -- state="stop"
 end
 
 function detect_alien_hit()
@@ -146,11 +178,7 @@ function detect_alien_hit()
        -- if (debug) printh(tostring(alien))
        s.vis = false
 
-       if (#alien == 0) then
-         state="mid"
-         return
-       end
-
+       if (#alien == 0) state="mid"
        init_a_lowest()
        init_a_boundary()
        return
@@ -159,13 +187,14 @@ function detect_alien_hit()
     end
   end
 end
+function detect_shot_ground_hit()
+  foreach(a_shot, function(a)
+    if (a.y+a_shot_size-1 >= by) del(a_shot, a)
+  end)
+end
 
 function new_shot() return {x=x,y=y,vis=false} end
-function draw_shot()
-  if s.vis then
-    line(s.x,s.y,s.x,s.y+slen,scol)
-  end
-end
+function draw_shot() if (s.vis) line(s.x,s.y,s.x,s.y+slen,scol) end
 function update_shot()
   if (not s.vis) return
   if s.y > -slen then
