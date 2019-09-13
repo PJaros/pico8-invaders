@@ -18,26 +18,52 @@ ax,ay = 0,0
 axmin,axmax,aymax,aymin = 0,0,0,0
 astate,adown,adowni = "right",0,1
 col_free,col_touch = 3,10
+a_shot,a_shot_size,a_shot_col = {{x=100,y=100}},6,7
+a_lowest = {}
 -- game_state
 state="fight"
 -- debug
-debug=false
+debug=true
+
 
 function _init()
   s = new_shot()
   time = 0
   init_alien()
+  init_a_boundary()
+  init_a_lowest()
 end
 
 function init_alien()
   alien = {}
   for row=0,4 do
     for col=0,6 do
-      local xmin,xmax,ymin,ymax=col*14,col*14+7,row*11,row*11+7
-      if (xmax > axmax) axmax = xmax
-      if (ymax > aymax) aymax = ymax
-      add(alien, {spr={2,3}, x=xmin,y=ymin,col=col_free})
+      -- local xmin,xmax,ymin,ymax=col*14,col*14+7,row*11,row*11+7
+      -- if (xmax > axmax) axmax = xmax
+      -- if (ymax > aymax) aymax = ymax
+      -- add(alien, {spr={2,3}, x=xmin,y=ymin,col=col_free})
+      add(alien, {spr={2,3}, x=col*14,y=row*11,col=col_free})
     end
+  end
+end
+function init_a_boundary()
+  axmin,aymin,axmax,aymax = alien[1].x,alien[1].y,alien[1].x+7,alien[1].y+7
+  for am in all(alien) do
+    local xmin,ymin,xmax,ymax=am.x,am.y,am.x+7,am.y+7
+    if (xmin < axmin) axmin = xmin
+    if (ymin < aymin) aymin = ymin
+    if (xmax > axmax) axmax = xmax
+    if (ymax > aymax) aymax = ymax
+  end
+end
+function init_a_lowest()
+  local column = {}
+  for a in all(alien) do
+    if (column[a.x] == nil or column[a.x].y < a.y) column[a.x] = a
+  end
+  a_lowest = {}
+  for _,v in pairs(column) do
+    add(a_lowest, v)
   end
 end
 
@@ -63,6 +89,7 @@ function _draw()
   draw_shot()
   draw_tank()
   draw_alien()
+  draw_alien_shot()
 end
 
 function draw_tank() spr(1,x,y) end
@@ -72,9 +99,18 @@ function draw_extra()
     spr(1, etx+(n-1)*esp, by+2)
   end
 end
+function draw_alien_shot()
+  for as in all(a_shot) do
+    for i=0,a_shot_size-1 do
+      pset((as.x+i+1)%2, as.y+i, a_shot_col)
+    end
+  end
+end
+
 function draw_alien()
-  if (debug) rect(axmin+ax,aymin+ay,axmax+ax,aymax+ay)
+  if (debug) rect(axmin+ax,aymin+ay,axmax+ax,aymax+ay, 7)
   if (debug) foreach(alien, function(a) rect(a.x+ax,a.y+ay,a.x+ax+7,a.y+ay+7, a.col) end)
+  if (debug) foreach(a_lowest, function(a) rect(a.x+ax,a.y+ay,a.x+ax+7,a.y+ay+7, 9) end)
   foreach(alien, function(a) spr(a.spr[as],a.x+ax,a.y+ay) end)
 end
 function update_alien()
@@ -104,7 +140,6 @@ function detect_alien_hit()
   local does_touch = false
   if (s.vis == false) return
   for a in all(alien) do
-    --{a.x+ax,a.y+ay,a.x+ax+7,a.y+ay+7}
     if ((ax+a.x <= s.x and s.x <= ax+a.x+8)
         and ((ay+a.y <= s.y and s.y <= ay+a.y+8)
          or  (ay+a.y <= s.y+slen and s.y+slen <= ay+a.y+8)))
@@ -112,8 +147,8 @@ function detect_alien_hit()
        does_touch = true
        del(alien, a)
        if (debug) a.col = col_touch
-       if (debug) printh("Now " .. #alien .. " alien left")
-       if (debug) printh(tostring(alien))
+       -- if (debug) printh("Now " .. #alien .. " alien left")
+       -- if (debug) printh(tostring(alien))
        s.vis = false
 
        if (#alien == 0) then
@@ -121,14 +156,8 @@ function detect_alien_hit()
          return
        end
 
-       axmin,aymin,axmax,aymax = alien[1].x,alien[1].y,alien[1].x+7,alien[1].y+7
-       for am in all(alien) do
-         local xmin,ymin,xmax,ymax=am.x,am.y,am.x+7,am.y+7
-         if (xmin < axmin) axmin = xmin
-         if (ymin < aymin) aymin = ymin
-         if (xmax > axmax) axmax = xmax
-         if (ymax > aymax) aymax = ymax
-       end
+       init_a_lowest()
+       init_a_boundary()
        return
     elseif (debug) then
       a.col = col_free
