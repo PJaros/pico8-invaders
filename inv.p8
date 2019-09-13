@@ -38,10 +38,6 @@ function init_alien()
   alien = {}
   for row=0,4 do
     for col=0,6 do
-      -- local xmin,xmax,ymin,ymax=col*14,col*14+7,row*11,row*11+7
-      -- if (xmax > axmax) axmax = xmax
-      -- if (ymax > aymax) aymax = ymax
-      -- add(alien, {spr={2,3}, x=xmin,y=ymin,col=col_free})
       add(alien, {spr={2,3}, x=col*14,y=row*11,col=col_free})
     end
   end
@@ -91,7 +87,6 @@ function _draw()
   draw_alien()
   draw_alien_shot()
 end
-
 function draw_tank() spr(1,x,y) end
 function draw_box() rect(bx,by,bx+bw,by+bh,12) end
 function draw_extra()
@@ -106,13 +101,13 @@ function draw_alien_shot()
     end
   end
 end
-
 function draw_alien()
   if (debug) rect(axmin+ax,aymin+ay,axmax+ax,aymax+ay, 7)
   if (debug) foreach(alien, function(a) rect(a.x+ax,a.y+ay,a.x+ax+7,a.y+ay+7, a.col) end)
   if (debug) foreach(a_lowest, function(a) rect(a.x+ax,a.y+ay,a.x+ax+7,a.y+ay+7, 9) end)
   foreach(alien, function(a) spr(a.spr[as],a.x+ax,a.y+ay) end)
 end
+
 function update_alien()
   if (time % atime == 0) then
     if (as == 1) as = 2 else as = 1
