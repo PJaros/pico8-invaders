@@ -5,7 +5,7 @@ __lua__
 bx,by=16,128-16-1
 bw,bh=128-bx*2,10
 -- player
-x,y = (128-7)/2,by-8
+x,y = flr((128-7)/2),by-8
 -- boundary
 bmin,bmax=bx,bx+bw-5
 -- shot: length, color, speed
@@ -24,7 +24,7 @@ a_lowest = {}
 -- game_state
 state="fight"
 -- debug
-debug=false
+debug,debug_shot=false,false
 
 
 function _init()
@@ -34,7 +34,6 @@ function _init()
   init_a_boundary()
   init_a_lowest()
 end
-
 function init_alien()
   alien = {}
   for row=0,4 do
@@ -85,6 +84,7 @@ function _update()
     update_aline_speed()
     update_alien()
     detect_shot_ground_hit()
+    detect_shot_shot_hit()
     detect_alien_hit()
     update_generate_a_shot()
   end
@@ -94,6 +94,10 @@ function _draw()
   cls()
   draw_extra()
   draw_shot()
+  if (debug_shot) then
+    draw_shot2()
+    draw_shot3()
+  end
   draw_tank()
   draw_alien_shot()
   draw_alien()
@@ -172,16 +176,15 @@ function detect_alien_hit()
          or  (ay+a.y <= s.y+slen and s.y+slen <= ay+a.y+8)))
     then
        does_touch = true
-       del(alien, a)
+       if (not debug) then
+         del(alien, a)
+         s.vis = false
+       end
        if (debug) a.col = col_touch
-       -- if (debug) printh("Now " .. #alien .. " alien left")
-       -- if (debug) printh(tostring(alien))
-       s.vis = false
-
        if (#alien == 0) state="mid"
        init_a_lowest()
        init_a_boundary()
-       return
+       if (not debug) return
     elseif (debug) then
       a.col = col_free
     end
@@ -189,12 +192,43 @@ function detect_alien_hit()
 end
 function detect_shot_ground_hit()
   foreach(a_shot, function(a)
-    if (a.y+a_shot_size-1 >= by) del(a_shot, a)
+    if (bx <= a.x+1 and a.x <= bx+bw) then
+      if (a.y+a_shot_size-1 >= by) del(a_shot, a)
+    else
+      if (a.y+a_shot_size-1 >= 128) del(a_shot, a)
+    end
+    -- printh("here")
   end)
 end
-
+function detect_shot_shot_hit()
+  if (not s.vis) return
+  foreach(a_shot, function(as)
+    if (as.x == s.x or as.x+1 == s.x) then
+      if ((as.y+a_shot_size >= s.y+slen and as.y+a_shot_size <= s.y+slen)
+          and (as.y >= s.y and as.y+a_shot_size <= s.y)) then
+        printh("killyou!")
+        del(a_shot, as)
+        s.vis = false
+      end
+    end
+  end)
+end
 function new_shot() return {x=x,y=y,vis=false} end
 function draw_shot() if (s.vis) line(s.x,s.y,s.x,s.y+slen,scol) end
+function draw_shot2()
+  if (s.vis) then
+    line(0,s.y,128,s.y,8)
+    line(0,s.y+slen,128,s.y+slen,10)
+  end
+end
+function draw_shot3()
+  foreach(a_shot, function(as)
+    line(as.x,0,as.x,128,14)
+    line(as.x+1,0,as.x+1,128,15)
+    line(0,as.y,128,as.y,8)
+    line(0,as.y+a_shot_size,128,as.y+a_shot_size,10)
+  end)
+end
 function update_shot()
   if (not s.vis) return
   if s.y > -slen then
@@ -216,8 +250,7 @@ end
 
 --[[
 todo:
-- enemy speed higher with less aliens
-- enemy shooting back
+- shot delete each other
 - shields
 - shields collision
 . sound steps, shot
