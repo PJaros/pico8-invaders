@@ -85,6 +85,7 @@ function _update()
     update_alien()
     detect_shot_ground_hit()
     detect_shot_shot_hit()
+    detect_shot_tank_hit()
     detect_alien_hit()
     update_generate_a_shot()
   end
@@ -142,7 +143,7 @@ function update_alien()
         ax += alen
       end
     elseif (astate == "left" and adown == 0) then
-      if (axmin+ax-alen < 0) then
+      if (axmin+ax-alen+1 < 0) then
         astate,adown = "right",adowni
       else
         ax -= alen
@@ -197,11 +198,9 @@ function detect_shot_ground_hit()
     else
       if (a.y+a_shot_size-1 >= 128) del(a_shot, a)
     end
-    -- printh("here")
   end)
 end
 function detect_shot_shot_hit()
-  if (not s.vis) return
   foreach(a_shot, function(as)
     if (as.x == s.x or as.x+1 == s.x) then
       if ((as.y+a_shot_size >= s.y+slen and as.y+a_shot_size <= s.y+slen)
@@ -209,6 +208,20 @@ function detect_shot_shot_hit()
         printh("killyou!")
         del(a_shot, as)
         s.vis = false
+      end
+    end
+  end)
+end
+function detect_shot_tank_hit()
+  foreach(a_shot, function(as)
+    if ((as.x >= x and as.x <= x+7) or
+        (as.x+1 >= x and as.x+1 <= x+7))
+    then
+      if ((as.y+a_shot_size >= y and as.y+a_shot_size <= y+8)
+          or (as.y >= y and as.y <= y+8)) then
+        printh("killyou!")
+        del(a_shot, as)
+        state="killyou"
       end
     end
   end)
@@ -250,7 +263,7 @@ end
 
 --[[
 todo:
-- shot delete each other
+- tank replacement
 - shields
 - shields collision
 . sound steps, shot
