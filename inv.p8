@@ -26,10 +26,14 @@ ax,ay = 0,0
 axmin,axmax,aymax,aymin = 0,0,0,0
 astate,adown,adowni,adown_len = "right",0,2,3
 col_free,col_touch = 3,10
+alien = {}
 a_shot,a_shot_size,a_shot_speed,a_shot_col = {},6,3,7
 a_lowest = {}
+--Score
+score,highscore,score_col = "00000","00000",7
 -- game_state
 state,state_k="fight",""
+state,state_t="test",3
 -- debug
 debug,debug_shot=false,false
 
@@ -37,13 +41,43 @@ debug,debug_shot=false,false
 function _init()
   time = 0
   s = new_shot()
-  init_alien()
-  init_a_boundary()
-  init_a_lowest()
-  init_extra_tank()
+  if (state == "test") then
+    init_test(state_t)
+  else
+    init_alien()
+    init_a_boundary()
+    init_a_lowest()
+    init_extra_tank()
+  end
+end
+function init_test(t)
+  if (t == 1) then
+    ax,ay = x,y-30
+    add(alien, {spr={4,5}, x=0, y=0, col=col_free})
+    init_a_boundary()
+    init_a_lowest()
+    local v = a_lowest[1]
+    add(a_shot, {x=v.x+ax+3, y=v.y+ay+3}) -- alien shot
+    s.vis,s.x,s.y = true,x+3,y -- tank shoot
+  elseif (t == 2) then
+    ax,ay = x,y-30
+    add(alien, {spr={4,5}, x=3, y=0, col=col_free})
+    init_a_boundary()
+    init_a_lowest()
+    local v = a_lowest[1]
+    s.vis,s.x,s.y = true,x+3,y -- tank shoot
+    -- add(a_shot, {x=v.x+ax+3, y=v.y+ay+3}) -- alien shot
+  elseif (t == 3) then
+    ax,ay = x,y-30
+    add(alien, {spr={4,5}, x=4, y=0, col=col_free})
+    init_a_boundary()
+    init_a_lowest()
+    local v = a_lowest[1]
+    s.vis,s.x,s.y = true,x+3,y -- tank shoot
+    -- add(a_shot, {x=v.x+ax+3, y=v.y+ay+3}) -- alien shot
+  end
 end
 function init_alien()
-  alien = {}
   for row=0,4 do
     for col=0,6 do
       add(alien, {spr={4,5}, x=col*14,y=row*11,col=col_free})
@@ -86,6 +120,24 @@ function _update()
   time += 1
 
   if (state== "stop") then
+  elseif (state=="test") then
+    if (state_t == 1 and time < 4) then
+      update_shot()
+      update_move_a_shot()
+      detect_shot_shot_hit()
+    elseif (state_t == 2 and time < 6) then
+      update_shot()
+      update_move_a_shot()
+      detect_shot_shot_hit()
+      detect_shot_tank_hit()
+      detect_alien_hit()
+    elseif ((state_t == 2 or state_t == 3) and time < 6) then
+      update_shot()
+      update_move_a_shot()
+      detect_shot_shot_hit()
+      detect_shot_tank_hit()
+      detect_alien_hit()
+  end
   elseif (state=="fight") then
     update_detect_fight_keys()
     update_shot()
@@ -104,6 +156,12 @@ function _update()
     detect_shot_shot_hit()
     detect_alien_hit()
     update_kill_state()
+  elseif (state=="gameover") then
+    update_shot()
+    update_move_a_shot()
+    detect_shot_ground_hit()
+    detect_shot_shot_hit()
+    detect_alien_hit()
   end
 end
 function update_detect_fight_keys()
@@ -132,6 +190,7 @@ function _draw()
 
   draw_alien_shot()
   draw_alien()
+  draw_score()
 end
 function draw_tank() spr(1,x,y,1,1) end
 function draw_broken_tank()
@@ -159,6 +218,10 @@ function draw_alien()
   if (debug) foreach(alien, function(a) rect(a.x+ax,a.y+ay,a.x+ax+7,a.y+ay+7, a.col) end)
   if (debug) foreach(a_lowest, function(a) rect(a.x+ax,a.y+ay,a.x+ax+7,a.y+ay+7, 9) end)
   foreach(alien, function(a) spr(a.spr[as],a.x+ax,a.y+ay) end)
+end
+function draw_score()
+  print("score "..score.. "      highscore "..highscore,0,128-5,score_col)
+  print("",0,0)
 end
 
 function update_aline_speed()
@@ -198,7 +261,7 @@ function update_generate_a_shot()
   local k = flr(rnd(#a_lowest)+1)
   local v = a_lowest[k]
   add(a_shot, {x=v.x+ax+3, y=v.y+ay+3})
-  draw_shot()
+  -- draw_shot()
   -- state="stop"
 end
 function update_kill_state()
@@ -292,9 +355,12 @@ function detect_shot_ground_hit()
 end
 function detect_shot_shot_hit()
   foreach(a_shot, function(as)
+    printh("as.x: "..as.x..", as.y: "..as.y..", x: "..x..", a_shot_size: ".. a_shot_size)
+    printh(" s.x: "..s.x..",  s.y: "..s.y..", slen: "..slen)
+    printh("as.y+a_shot_size: "..as.y+a_shot_size..", s.y+slen: "..s.y+slen)
     if (as.x == s.x or as.x+1 == s.x) then
-      if ((as.y+a_shot_size >= s.y+slen and as.y+a_shot_size <= s.y+slen)
-          and (as.y >= s.y and as.y+a_shot_size <= s.y)) then
+      if ((as.y+a_shot_size >= s.y and as.y+a_shot_size <= s.y+slen)
+          or (as.y >= s.y and as.y+a_shot_size <= s.y)) then
         printh("killshot!")
         del(a_shot, as)
         s.vis = false
@@ -310,11 +376,17 @@ function detect_shot_tank_hit()
       if ((as.y+a_shot_size >= y and as.y+a_shot_size <= y+8)
           or (as.y >= y and as.y <= y+8)) then
         del(a_shot, as)
-        state,state_k="killyou","to_mid"
-        local p = as.x-x
-        broken_tank = {x=x, y=y, spr=3, flip=false}
-        if (2 <= p and p < 4) then broken_tank.spr = 2
-        elseif (p >= 4) then broken_tank.flip = true end
+        if (#extra_tank == 0) then
+          state = "gameover"
+        else
+          state,state_k="killyou","to_mid"
+          local p = as.x-x
+          broken_tank = {x=x, y=y, spr=3, flip=false}
+          if (2 <= p and p < 4) then
+            broken_tank.spr = 2
+            if (rnd(1) < 0.5) broken_tank.flip = true
+          elseif (p >= 4) then broken_tank.flip = true end
+        end
         -- printh("killyou!, p: "..p..", spr: "..broken_tank.spr..", flip: "..tostr(broken_tank. flip))
       end
     end
@@ -357,6 +429,9 @@ end
 
 --[[
 todo:
+- setup test-situations
+- reset game after last life lost
+- save score over reset
 - gameover - screen
 - detect alien reaching ground
 - shields
