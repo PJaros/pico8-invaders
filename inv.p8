@@ -26,14 +26,17 @@ ax,ay = 0,0
 axmin,axmax,aymax,aymin = 0,0,0,0
 astate,adown,adowni,adown_len = "right",0,2,3
 col_free,col_touch = 3,10
+a_types = {{}, {len=0, points={5,10,15}, spr={4,5}}}
+point_tik = 8
 alien = {}
 a_shot,a_shot_size,a_shot_speed,a_shot_col = {},6,3,7
 a_lowest = {}
+a_score = {}
 --Score
-score,highscore,score_col = "00000","00000",7
+score,highscore,score_width,score_col = 0,0,5,7
 -- game_state
 state,state_k="fight",""
-state,state_t="test",3
+-- state,state_t="test",2
 -- debug
 debug,debug_shot=false,false
 
@@ -51,9 +54,10 @@ function _init()
   end
 end
 function init_test(t)
+  local a_2 = a_types[2]
   if (t == 1) then
     ax,ay = x,y-30
-    add(alien, {spr={4,5}, x=0, y=0, col=col_free})
+    add(alien, {spr={4,5}, points=a_2.points, x=0, y=0, col=col_free})
     init_a_boundary()
     init_a_lowest()
     local v = a_lowest[1]
@@ -61,7 +65,7 @@ function init_test(t)
     s.vis,s.x,s.y = true,x+3,y -- tank shoot
   elseif (t == 2) then
     ax,ay = x,y-30
-    add(alien, {spr={4,5}, x=3, y=0, col=col_free})
+    add(alien, {spr={4,5}, points=a_2.points, x=-4, y=0, col=col_free})
     init_a_boundary()
     init_a_lowest()
     local v = a_lowest[1]
@@ -69,18 +73,27 @@ function init_test(t)
     -- add(a_shot, {x=v.x+ax+3, y=v.y+ay+3}) -- alien shot
   elseif (t == 3) then
     ax,ay = x,y-30
-    add(alien, {spr={4,5}, x=4, y=0, col=col_free})
+    add(alien, {spr={4,5}, points=a_2.points, x=4, y=0, col=col_free})
     init_a_boundary()
     init_a_lowest()
     local v = a_lowest[1]
     s.vis,s.x,s.y = true,x+3,y -- tank shoot
     -- add(a_shot, {x=v.x+ax+3, y=v.y+ay+3}) -- alien shot
+  elseif (t == 4) then
+    ax,ay = x,y-30
+    add(alien, {spr={4,5}, points=a_2.points, x=0, y=0, col=col_free})
+    init_a_boundary()
+    init_a_lowest()
+    local v = a_lowest[1]
+    add(a_shot, {x=v.x+ax+3, y=v.y+ay+3}) -- alien shot
+    -- s.vis,s.x,s.y = true,x+3,y -- tank shoot
   end
 end
 function init_alien()
   for row=0,4 do
     for col=0,6 do
-      add(alien, {spr={4,5}, x=col*14,y=row*11,col=col_free})
+      local a_2 = a_types[2]
+      add(alien, {spr=a_2.spr,points=a_2.points, x=col*14,y=row*11,col=col_free})
     end
   end
 end
@@ -131,7 +144,13 @@ function _update()
       detect_shot_shot_hit()
       detect_shot_tank_hit()
       detect_alien_hit()
-    elseif ((state_t == 2 or state_t == 3) and time < 6) then
+    elseif ((state_t >= 2 or state_t <= 3) and time < 6) then
+      update_shot()
+      update_move_a_shot()
+      detect_shot_shot_hit()
+      detect_shot_tank_hit()
+      detect_alien_hit()
+    elseif (state_t >= 4 and time < 8) then
       update_shot()
       update_move_a_shot()
       detect_shot_shot_hit()
@@ -149,6 +168,7 @@ function _update()
     detect_shot_tank_hit()
     detect_alien_hit()
     update_generate_a_shot()
+    update_a_score()
   elseif (state=="killyou") then
     update_shot()
     update_move_a_shot()
@@ -156,12 +176,14 @@ function _update()
     detect_shot_shot_hit()
     detect_alien_hit()
     update_kill_state()
+    update_a_score()
   elseif (state=="gameover") then
     update_shot()
     update_move_a_shot()
     detect_shot_ground_hit()
     detect_shot_shot_hit()
     detect_alien_hit()
+    update_a_score()
   end
 end
 function update_detect_fight_keys()
@@ -190,6 +212,7 @@ function _draw()
 
   draw_alien_shot()
   draw_alien()
+  draw_a_score()
   draw_score()
 end
 function draw_tank() spr(1,x,y,1,1) end
@@ -219,8 +242,19 @@ function draw_alien()
   if (debug) foreach(a_lowest, function(a) rect(a.x+ax,a.y+ay,a.x+ax+7,a.y+ay+7, 9) end)
   foreach(alien, function(a) spr(a.spr[as],a.x+ax,a.y+ay) end)
 end
+function fill_num(n,w)
+  local str_n = tostr(n)
+  for i=1,w-(#str_n) do
+    str_n = "0"..str_n
+  end
+  return str_n
+end
 function draw_score()
-  print("score "..score.. "      highscore "..highscore,0,128-5,score_col)
+  print("score "..fill_num(score, score_width).. "      highscore "..fill_num(highscore, score_width),0,128-5,score_col)
+  print("",0,0)
+end
+function draw_a_score()
+  foreach(a_score, function(a) print(a.t, a.x, a.y, score_col) end)
   print("",0,0)
 end
 
@@ -271,14 +305,12 @@ function update_kill_state()
       broken_tank.x = mid_x
       state_k = "to_box"
     elseif (broken_tank.x > mid_x) then broken_tank.x -= broken_speed
-    --elseif (broken_tank.x < mid_x) then broken_tank.x += broken_speed end
     else broken_tank.x += broken_speed end
   elseif (state_k == "to_box") then
     if (abs(broken_tank.y - (by+2)) < broken_speed) then
       broken_tank.y = by+2
       box_lift.y = broken_tank.y+8
       state_k = "to_junk_yard"
-    -- elseif (broken_tank.y < (by+2)) then
     else
       broken_tank.y += broken_speed
       box_lift.y = broken_tank.y+8
@@ -289,7 +321,7 @@ function update_kill_state()
       add(broken_tanks, {x=broken_tank.x, y=broken_tank.y, spr=broken_tank.spr, flip=broken_tank.flip})
       local len_et = #extra_tank
       local n_et = extra_tank[len_et]
-      printh("len_et: "..len_et..", extra_tank: "..tostring(extra_tank))
+      -- printh("len_et: "..len_et..", extra_tank: "..tostring(extra_tank))
       if (len_et == 0) then
         state_k, state = "", "game_over"
       else
@@ -299,7 +331,6 @@ function update_kill_state()
       end
     else
       broken_tank.x += broken_speed
-      -- elseif (broken_tank.x < elx-(#broken_tanks)*esp) then
     end
   elseif (state_k == "fetch_new_to_mid") then
     if (abs(broken_tank.x - mid_x) < broken_speed) then
@@ -316,20 +347,39 @@ function update_kill_state()
       box_lift.y = broken_tank.y+8
     end
   end
-  -- if (btx ~= broken_tank.x or bty ~= broken_tank.y) then
-  --   printh("broken_tank.y: ".. broken_tank.y .. ", by+2: "..(by+2)..", broken_tank.x: " .. broken_tank.x)
-  --   printh("abs(broken_tank.x - mid_x): " .. abs(broken_tank.x - mid_x).. ", abs(broken_tank.y - by+2): " .. abs(broken_tank.y - by+2))
-  -- end
 end
+function update_a_score()
+  foreach(a_score, function(a)
+    if (a.tik <= 0) del(a_score, a)
+    a.tik -= 1
+  end)
+  print("",0,0)
+end
+
 function detect_alien_hit()
   local does_touch = false
   if (s.vis == false) return
   for a in all(alien) do
-    if ((ax+a.x <= s.x and s.x <= ax+a.x+8)
+    if ((ax+a.x <= s.x and s.x < ax+a.x+8)
         and ((ay+a.y <= s.y and s.y <= ay+a.y+8)
          or  (ay+a.y <= s.y+slen and s.y+slen <= ay+a.y+8)))
     then
        does_touch = true
+       local points = a.points
+       local zones = {}
+       for i = 1,#points*2 do
+         if (i <= #points) then add(zones, points[i])
+         else add(zones, points[#points-(i-#points)]) end
+       end
+       local zone = flr(((s.x - (ax+a.x)) / 8) * #zones) + 1
+       printh("zones: "..tostring(zones))
+       local point = zones[zone]
+       local i = (ax+a.x+(8/2)-((#tostr(point)*4)/2))
+       local j = ay+a.y
+       add(a_score, {x=i, y=j, t=tostr(point), tik=point_tik})
+       -- printh("point: "..tostr(point)..", i: "..i..", j: "..j)
+       score += point
+       if (highscore < score) highscore = score
        if (not debug) then
          del(alien, a)
          s.vis = false
@@ -355,13 +405,13 @@ function detect_shot_ground_hit()
 end
 function detect_shot_shot_hit()
   foreach(a_shot, function(as)
-    printh("as.x: "..as.x..", as.y: "..as.y..", x: "..x..", a_shot_size: ".. a_shot_size)
-    printh(" s.x: "..s.x..",  s.y: "..s.y..", slen: "..slen)
-    printh("as.y+a_shot_size: "..as.y+a_shot_size..", s.y+slen: "..s.y+slen)
+    -- printh("as.x: "..as.x..", as.y: "..as.y..", x: "..x..", a_shot_size: ".. a_shot_size)
+    -- printh(" s.x: "..s.x..",  s.y: "..s.y..", slen: "..slen)
+    -- printh("as.y+a_shot_size: "..as.y+a_shot_size..", s.y+slen: "..s.y+slen)
     if (as.x == s.x or as.x+1 == s.x) then
       if ((as.y+a_shot_size >= s.y and as.y+a_shot_size <= s.y+slen)
           or (as.y >= s.y and as.y+a_shot_size <= s.y)) then
-        printh("killshot!")
+        -- printh("killshot!")
         del(a_shot, as)
         s.vis = false
       end
@@ -373,8 +423,8 @@ function detect_shot_tank_hit()
     if ((as.x >= x and as.x <= x+7) or
         (as.x+1 >= x and as.x+1 <= x+7))
     then
-      if ((as.y+a_shot_size >= y and as.y+a_shot_size <= y+8)
-          or (as.y >= y and as.y <= y+8)) then
+      if ((as.y+a_shot_size >= y+3 and as.y+a_shot_size <= y+8)
+          or (as.y >= y+3 and as.y <= y+8)) then
         del(a_shot, as)
         if (#extra_tank == 0) then
           state = "gameover"
@@ -429,9 +479,8 @@ end
 
 --[[
 todo:
-- setup test-situations
-- reset game after last life lost
 - save score over reset
+- reset game after last life lost
 - gameover - screen
 - detect alien reaching ground
 - shields
@@ -439,14 +488,14 @@ todo:
 . sound steps, shot
 ]]
 __gfx__
-00000000000c00000000000000000000800000080000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
-00000000000c0000000000000000e000080000800800008000000000000000000000000000000000000000000000000000000000000000000000000000000000
-00700700000c0000000000000000e000008888008088880800000000000000000000000000000000000000000000000000000000000000000000000000000000
-00077000000c000000000000000e0000008888008088880800000000000000000000000000000000000000000000000000000000000000000000000000000000
-000770000ccccc000e000000000eee00080880800808808000000000000000000000000000000000000000000000000000000000000000000000000000000000
-00700700ccccccc0e0000ee00000eee0088888800888888000000000000000000000000000000000000000000000000000000000000000000000000000000000
-00000000ccccccc0eee0eee0e00eeee0800000080800008000000000000000000000000000000000000000000000000000000000000000000000000000000000
-000000000ccccc000eeeee000eeeee00080000800080080000000000000000000000000000000000000000000000000000000000000000000000000000000000
+00000000000c00000000000000000000100000010000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+00000000000c0000000000000000e000010000100100001000000000000000000000000000000000000000000000000000000000000000000000000000000000
+00700700000c0000000000000000e000001111001011110100000000000000000000000000000000000000000000000000000000000000000000000000000000
+00077000000c000000000000000e0000001111001011110100000000000000000000000000000000000000000000000000000000000000000000000000000000
+000770000ccccc000e000000000eee00010110100101101000000000000000000000000000000000000000000000000000000000000000000000000000000000
+00700700ccccccc0e0000ee00000eee0011111100111111000000000000000000000000000000000000000000000000000000000000000000000000000000000
+00000000ccccccc0eee0eee0e00eeee0100000010100001000000000000000000000000000000000000000000000000000000000000000000000000000000000
+000000000ccccc000eeeee000eeeee00010000100010010000000000000000000000000000000000000000000000000000000000000000000000000000000000
 __label__
 00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
 00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
