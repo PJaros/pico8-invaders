@@ -43,6 +43,8 @@ debug,debug_shot=false,false
 
 function _init()
   time = 0
+  cartdata("pi_invaders_1")
+  highscore = dget(0)
   s = new_shot()
   if (state == "test") then
     init_test(state_t)
@@ -372,14 +374,17 @@ function detect_alien_hit()
          else add(zones, points[#points-(i-#points)]) end
        end
        local zone = flr(((s.x - (ax+a.x)) / 8) * #zones) + 1
-       printh("zones: "..tostring(zones))
+       -- printh("zones: "..tostring(zones))
        local point = zones[zone]
        local i = (ax+a.x+(8/2)-((#tostr(point)*4)/2))
        local j = ay+a.y
        add(a_score, {x=i, y=j, t=tostr(point), tik=point_tik})
        -- printh("point: "..tostr(point)..", i: "..i..", j: "..j)
        score += point
-       if (highscore < score) highscore = score
+       if (highscore < score) then
+         highscore = score
+         dset(0, highscore)
+       end
        if (not debug) then
          del(alien, a)
          s.vis = false
@@ -479,9 +484,8 @@ end
 
 --[[
 todo:
-- save score over reset
+- title-,  gameover-screen
 - reset game after last life lost
-- gameover - screen
 - detect alien reaching ground
 - shields
 - shields collision
