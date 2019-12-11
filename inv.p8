@@ -26,20 +26,33 @@ ax,ay = 0,0
 axmin,axmax,aymax,aymin = 0,0,0,0
 astate,adown,adowni,adown_len = "right",0,2,3
 col_free,col_touch = 3,10
-a_types = {{}, {len=0, points={5,10,15}, spr={4,5}}}
+a_types = {{}, {len=0, points={5,10,15}, spr={10,11}}}
 point_tik = 8
 alien = {}
 a_shot,a_shot_size,a_shot_speed,a_shot_col = {},6,3,7
 a_lowest = {}
 a_score = {}
+-- bonus ship
+bs = {x=0, y=0, vis=true}
 --Score
 score,highscore,score_width,score_col = 0,0,5,7
 -- game_state
-state,state_k="fight",""
--- state,state_t="test",2
+state,state_k,state_b="fight","",""
+-- state,state_t="test",6
 -- debug
 debug,debug_shot=false,false
 
+--[[
+todo:
+- Bonus ship at top
+- New ship types
+- reset game after last life lost
+- gameover - screen
+- detect alien reaching ground
+- shields
+- shields collision
+- sound steps, shot
+]]
 
 function _init()
   time = 0
@@ -59,7 +72,7 @@ function init_test(t)
   local a_2 = a_types[2]
   if (t == 1) then
     ax,ay = x,y-30
-    add(alien, {spr={4,5}, points=a_2.points, x=0, y=0, col=col_free})
+    add(alien, {spr={10,11}, points=a_2.points, x=0, y=0, col=col_free})
     init_a_boundary()
     init_a_lowest()
     local v = a_lowest[1]
@@ -67,7 +80,7 @@ function init_test(t)
     s.vis,s.x,s.y = true,x+3,y -- tank shoot
   elseif (t == 2) then
     ax,ay = x,y-30
-    add(alien, {spr={4,5}, points=a_2.points, x=-4, y=0, col=col_free})
+    add(alien, {spr={10,11}, points=a_2.points, x=-4, y=0, col=col_free})
     init_a_boundary()
     init_a_lowest()
     local v = a_lowest[1]
@@ -75,7 +88,7 @@ function init_test(t)
     -- add(a_shot, {x=v.x+ax+3, y=v.y+ay+3}) -- alien shot
   elseif (t == 3) then
     ax,ay = x,y-30
-    add(alien, {spr={4,5}, points=a_2.points, x=4, y=0, col=col_free})
+    add(alien, {spr={10,11}, points=a_2.points, x=4, y=0, col=col_free})
     init_a_boundary()
     init_a_lowest()
     local v = a_lowest[1]
@@ -83,12 +96,21 @@ function init_test(t)
     -- add(a_shot, {x=v.x+ax+3, y=v.y+ay+3}) -- alien shot
   elseif (t == 4) then
     ax,ay = x,y-30
-    add(alien, {spr={4,5}, points=a_2.points, x=0, y=0, col=col_free})
+    add(alien, {spr={10,11}, points=a_2.points, x=0, y=0, col=col_free})
     init_a_boundary()
     init_a_lowest()
     local v = a_lowest[1]
     add(a_shot, {x=v.x+ax+3, y=v.y+ay+3}) -- alien shot
     -- s.vis,s.x,s.y = true,x+3,y -- tank shoot
+  elseif (t == 5) then
+    for i=0,9 do
+      printh("i: "..tostr(i)..", points: "..tostr(calc_points({5, 10, 15}, i, 1)))
+    end
+  elseif (t == 6) then
+    -- init_alien()
+    -- init_a_boundary()
+    -- init_a_lowest()
+    -- init_extra_tank()
   end
 end
 function init_alien()
@@ -146,19 +168,21 @@ function _update()
       detect_shot_shot_hit()
       detect_shot_tank_hit()
       detect_alien_hit()
-    elseif ((state_t >= 2 or state_t <= 3) and time < 6) then
+    elseif ((state_t >= 2 and state_t <= 3) and time < 6) then
       update_shot()
       update_move_a_shot()
       detect_shot_shot_hit()
       detect_shot_tank_hit()
       detect_alien_hit()
-    elseif (state_t >= 4 and time < 8) then
+    elseif ((state_t >= 4 and state_t <= 5) and time < 8) then
       update_shot()
       update_move_a_shot()
       detect_shot_shot_hit()
       detect_shot_tank_hit()
       detect_alien_hit()
-  end
+    elseif (state_t == 6) then
+      -- update_bonus_ship()
+    end
   elseif (state=="fight") then
     update_detect_fight_keys()
     update_shot()
@@ -210,12 +234,24 @@ function _draw()
   elseif (state=="game_over") then
     --nothing yet
   else draw_tank() end
+  if (state_t == 6) then
+    draw_bonus_ship()
+  end
   draw_broken_tanks()
 
   draw_alien_shot()
   draw_alien()
   draw_a_score()
   draw_score()
+end
+function draw_bonus_ship()
+  if (not bs.vis) return
+  if (debug) rectfill(bs.x,bs.y,bs.x+17,bs.y+9,1)
+  spr(4, bs.x, bs.y)
+  spr(4, bs.x+7, bs.y, 1, 1, true, false)
+  for i=0,flr(15/4) do
+    if (i < 16) pset(bs.x+((time/4)%4)+(i*4), bs.y+5, 0)
+  end
 end
 function draw_tank() spr(1,x,y,1,1) end
 function draw_broken_tank()
@@ -357,7 +393,17 @@ function update_a_score()
   end)
   print("",0,0)
 end
-
+function calc_points(points, sx, ax)
+  local zones = {}
+  for i = 1,#points*2 do
+    if (i <= #points) then add(zones, points[i])
+    else add(zones, points[#points-(i-#points)]) end
+  end
+  printh("sx - ax:"..tostr(sx - ax)..", ((sx - ax) / 8: "..tostr((sx - ax) / 8)..", flr(((sx - ax) / 8): "..tostr(flr(((sx - ax) / 8))))
+  local zone = flr(((sx - ax) / 8) * #zones) + 1
+  -- printh("zones: "..tostring(zones))
+  return zones[zone]
+end
 function detect_alien_hit()
   local does_touch = false
   if (s.vis == false) return
@@ -482,25 +528,15 @@ function tostring(any)
   return str.."}"
 end
 
---[[
-todo:
-- save score over reset
-- reset game after last life lost
-- gameover - screen
-- detect alien reaching ground
-- shields
-- shields collision
-. sound steps, shot
-]]
 __gfx__
-00000000000c00000000000000000000e000000e0000000008000080000000000000000000000000000000000000000000000000000000000000000000000000
-00000000000c0000000000000000e0000e0000e00e0000e088888888000000000000000000000000000000000000000000000000000000000000000000000000
-00700700000c0000000000000000e00000eeee00e0eeee0e80088008000000000000000000000000000000000000000000000000000000000000000000000000
-00077000000c000000000000000e000000eeee00e0eeee0e88888888000000000000000000000000000000000000000000000000000000000000000000000000
-000770000ccccc000e000000000eee000e0ee0e00e0ee0e088888888000000000000000000000000000000000000000000000000000000000000000000000000
-00700700ccccccc0e0000ee00000eee00eeeeee00eeeeee000800800000000000000000000000000000000000000000000000000000000000000000000000000
-00000000ccccccc0eee0eee0e00eeee0e000000e0e0000e008000080000000000000000000000000000000000000000000000000000000000000000000000000
-000000000ccccc000eeeee000eeeee000e0000e000e00e0080000008000000000000000000000000000000000000000000000000000000000000000000000000
+00000000000c00000000000000000000000000000000000008000080aaaaaaaa0000000000000000e000000e0000000008000080000000000000000000000000
+00000000000c0000000000000000e0000000000a0e0000e088888888aaaaaaaa00000000000000000e0000e00e0000e088888888000000000000000000000000
+00700700000c0000000000000000e000000000aae0eeee0e80088008aaaaaaaa000000000000000000eeee00e0eeee0e80088008000000000000000000000000
+00077000000c000000000000000e000000aaaaaae0eeee0e88888888aaaaaaaa000000000000000000eeee00e0eeee0e88888888000000000000000000000000
+000770000ccccc000e000000000eee00aaaaaaaa0e0ee0e088888888aaaaaaaa00000000000000000e0ee0e00e0ee0e088888888000000000000000000000000
+00700700ccccccc0e0000ee00000eee0aaaaaaaa0eeeeee000800800aaaaaaaa00000000000000000eeeeee00eeeeee000800800000000000000000000000000
+00000000ccccccc0eee0eee0e00eeee00aaaaaaa0e0000e008000080aaaaaaaa0000000000000000e000000e0e0000e008000080000000000000000000000000
+000000000ccccc000eeeee000eeeee000000aaaa00e00e0080000008aaaaaaaa00000000000000000e0000e000e00e0080000008000000000000000000000000
 __label__
 00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
 00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
