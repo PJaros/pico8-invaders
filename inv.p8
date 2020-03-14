@@ -38,21 +38,10 @@ bs = {x=0, y=0, vis=true}
 score,highscore,score_width,score_col = 0,0,5,7
 -- game_state
 state,state_k,state_b="fight","",""
--- state,state_t="test",6
+state,state_t="test",6
 -- debug
-debug,debug_shot=false,false
-
---[[
-todo:
-- Bonus ship at top
-- New ship types
-- reset game after last life lost
-- gameover - screen
-- detect alien reaching ground
-- shields
-- shields collision
-- sound steps, shot
-]]
+--debug,debug_shot=false,false
+debug,debug_shot=true,false
 
 function _init()
   time = 0
@@ -107,10 +96,13 @@ function init_test(t)
       printh("i: "..tostr(i)..", points: "..tostr(calc_points({5, 10, 15}, i, 1)))
     end
   elseif (t == 6) then
+    bs = {x=x, y=0, vis=true}
+    s.vis,s.x,s.y = true,x+3,y -- tank shoot
     -- init_alien()
     -- init_a_boundary()
     -- init_a_lowest()
     -- init_extra_tank()
+
   end
 end
 function init_alien()
@@ -182,6 +174,8 @@ function _update()
       detect_alien_hit()
     elseif (state_t == 6) then
       -- update_bonus_ship()
+      update_shot()
+      detect_bonus_hit()
     end
   elseif (state=="fight") then
     update_detect_fight_keys()
@@ -246,7 +240,7 @@ function _draw()
 end
 function draw_bonus_ship()
   if (not bs.vis) return
-  if (debug) rectfill(bs.x,bs.y,bs.x+17,bs.y+9,1)
+  if (debug) rectfill(bs.x,bs.y,bs.x+14,bs.y+8,1)
   spr(4, bs.x, bs.y)
   spr(4, bs.x+7, bs.y, 1, 1, true, false)
   for i=0,flr(15/4) do
@@ -492,6 +486,21 @@ function detect_shot_tank_hit()
       end
     end
   end)
+end
+function detect_bonus_hit()
+  if (debug) rectfill(bs.x,bs.y,bs.x+14,bs.y+8,1)
+  if ((bs.x <= s.x and s.x < bs.x+14)
+      and ((bs.y <= s.y and s.y <= bs.y+8)
+       or  (bs.y <= s.y+slen and s.y+slen <= bs.y+8)))
+  then
+    bs.vis = False
+    s.vis = False
+    local point = 100
+    -- local i = bs.x
+    local i = (bs.x+(16/2)-((#tostr(point)*4)/2))
+    local j = bs.y
+    add(a_score, {x=i, y=j, t=tostr(point), tik=point_tik})
+  end
 end
 function new_shot() return {x=x,y=y,vis=false} end
 function draw_shot() if (s.vis) line(s.x,s.y,s.x,s.y+slen,scol) end
