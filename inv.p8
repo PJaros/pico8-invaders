@@ -38,10 +38,10 @@ bs = {x=0, y=0, vis=true}
 score,highscore,score_width,score_col = 0,0,5,7
 -- game_state
 state,state_k,state_b="fight","",""
-state,state_t="test",6
+--state,state_t="test",6
 -- debug
---debug,debug_shot=false,false
-debug,debug_shot=true,false
+debug,debug_shot=false,false
+--debug,debug_shot=true,false
 
 function _init()
   time = 0
