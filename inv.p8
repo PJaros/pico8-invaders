@@ -442,13 +442,14 @@ end
 function detect_shot_ground_hit()
   foreach(a_shot, function(a)
     if (bx <= a.x+1 and a.x <= bx+bw) then
-      if (a.y+a_shot_size-1 >= by) del(a_shot, a)
+      if (a.y+a_shot_size-1 >= by) del(a_shot, a) -- printh("shot ground1")
     else
-      if (a.y+a_shot_size-1 >= 128) del(a_shot, a)
+      if (a.y+a_shot_size-1 >= 128) del(a_shot, a) -- printh("shot ground2")
     end
   end)
 end
 function detect_shot_shot_hit()
+  if (not s.vis) return
   foreach(a_shot, function(as)
     -- printh("as.x: "..as.x..", as.y: "..as.y..", x: "..x..", a_shot_size: ".. a_shot_size)
     -- printh(" s.x: "..s.x..",  s.y: "..s.y..", slen: "..slen)
@@ -481,8 +482,8 @@ function detect_shot_tank_hit()
             broken_tank.spr = 2
             if (rnd(1) < 0.5) broken_tank.flip = true
           elseif (p >= 4) then broken_tank.flip = true end
-        end
         -- printh("killyou!, p: "..p..", spr: "..broken_tank.spr..", flip: "..tostr(broken_tank. flip))
+        end
       end
     end
   end)
