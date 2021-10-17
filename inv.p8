@@ -1,24 +1,35 @@
 pico-8 cartridge // http://www.pico-8.com
-version 18
+version 33
 __lua__
--- box
-bx,by = 16,128-16-1
-bw,bh = 128-bx*2,10
-box_col = 12
--- player
+-- general
 mid_x = flr((128-7)/2)
-x,y = mid_x,by-8
+-- box
+gap = 16
+b = {
+  x=gap, y=128-gap-1,
+  w=128-gap*2, h=10,
+  lift={x=mid_x, y=128-gap-1, l=8},
+  top= {x=mid_x, y=128-gap-1, l=8},
+  draw=function(self)
+    rect(self.x, self.y, self.x+self.w, self.y+self.h, 12)
+    if (self.lift.y ~= self.y) then
+      line(self.top.x, self.top.y,  self.top.x+self.top.l, self.top.y,  0)
+      line(self.lift.x,self.lift.y, self.lift.x+self.top.l,self.lift.y, 12)
+    end
+  end
+}
+-- player
+x,y = mid_x, b.y-8
 -- boundary
-bmin,bmax=bx,bx+bw-5
+bmin,bmax = b.x, b.x+b.w-5
 -- shot: length, color, speed
 slen,scol,sspeed=4,7,5
 -- extra tank: first location, last location, space, remaining
-etx,elx,esp,etn=bx+3,bx+bw-3-6,10,2
+etx,elx,esp,etn=b.x+3,b.x+b.w-3-6,10,2
 extra_tank = {}
 broken_tanks = {}
 broken_tank = {x=0,y=0,spr=2,flip=false}
 broken_speed = 1
-box_lift, box_top = {x=mid_x-1, y=by, l=8}, {x=mid_x-1, y=by, l=8}
 -- alien_step
 default_atime,default_alen = 10,2
 as,atime,alen = 1,default_atime,default_alen
@@ -140,7 +151,7 @@ function init_a_lowest()
 end
 function init_extra_tank()
   for n=1,etn do
-    local e = {x=etx+(n-1)*esp, y=by+2}
+    local e = {x=etx+(n-1)*esp, y=b.y+2}
     add(extra_tank, e)
   end
 end
@@ -216,7 +227,7 @@ end
 
 function _draw()
   cls()
-  draw_box()
+  b:draw()
   draw_extra()
   draw_shot()
   if (debug_shot) then
@@ -252,13 +263,6 @@ function draw_broken_tank()
   spr(broken_tank.spr, broken_tank.x, broken_tank.y, 1, 1, broken_tank.flip, false) end
 function draw_broken_tanks()
   foreach(broken_tanks, function(b) spr(b.spr, b.x, b.y, 1, 1, b.flip, false) end)
-end
-function draw_box()
-  rect(bx,by,bx+bw,by+bh,box_col)
-  if (box_lift.y ~= by) then
-    line(box_top.x,box_top.y,   box_top.x+box_top.l,box_top.y, 0)
-    line(box_lift.x,box_lift.y, box_lift.x+box_top.l,box_lift.y,box_col)
-  end
 end
 function draw_extra() foreach(extra_tank, function(e) spr(1, e.x, e.y) end) end
 function draw_alien_shot()
@@ -339,13 +343,13 @@ function update_kill_state()
     elseif (broken_tank.x > mid_x) then broken_tank.x -= broken_speed
     else broken_tank.x += broken_speed end
   elseif (state_k == "to_box") then
-    if (abs(broken_tank.y - (by+2)) < broken_speed) then
-      broken_tank.y = by+2
-      box_lift.y = broken_tank.y+8
+    if (abs(broken_tank.y - (b.y+2)) < broken_speed) then
+      broken_tank.y = b.y+2
+      b.lift.y = broken_tank.y+8
       state_k = "to_junk_yard"
     else
       broken_tank.y += broken_speed
-      box_lift.y = broken_tank.y+8
+      b.lift.y = broken_tank.y+8
     end
   elseif (state_k == "to_junk_yard") then
     if (abs(broken_tank.x - (elx-(#broken_tanks*esp))) < broken_speed) then
@@ -370,13 +374,13 @@ function update_kill_state()
       state_k = "push_new_to_top"
     else broken_tank.x += broken_speed end
   elseif (state_k == "push_new_to_top") then
-    if (abs(broken_tank.y - (by-8)) < broken_speed) then
+    if (abs(broken_tank.y - (b.y-8)) < broken_speed) then
       broken_tank = {x=0,y=0,spr=2,flip=false}
       state, state_k = "fight", ""
-      x, y = mid_x, by-8
+      x, y = mid_x, b.y-8
     else
       broken_tank.y -= broken_speed
-      box_lift.y = broken_tank.y+8
+      b.lift.y = broken_tank.y+8
     end
   end
 end
@@ -441,8 +445,8 @@ function detect_alien_hit()
 end
 function detect_shot_ground_hit()
   foreach(a_shot, function(a)
-    if (bx <= a.x+1 and a.x <= bx+bw) then
-      if (a.y+a_shot_size-1 >= by) del(a_shot, a) -- printh("shot ground1")
+    if (b.x <= a.x+1 and a.x <= b.x+b.w) then
+      if (a.y+a_shot_size-1 >= b.y) del(a_shot, a) -- printh("shot ground1")
     else
       if (a.y+a_shot_size-1 >= 128) del(a_shot, a) -- printh("shot ground2")
     end
