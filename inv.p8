@@ -4,20 +4,24 @@ __lua__
 -- general
 mid_x = flr((128-7)/2)
 -- box
-gap = 16
-b = {
-  x=gap, y=128-gap-1,
-  w=128-gap*2, h=10,
-  lift={x=mid_x, y=128-gap-1, l=8},
-  top= {x=mid_x, y=128-gap-1, l=8},
-  draw=function(self)
+b_class = {new = function(self)
+  local mid_x = flr((128-7)/2)
+  local gap   = 16
+  local y_pos = 128-gap-1
+  self.x=gap       self.y=y_pos
+  self.w=128-gap*2 self.h=10
+  self.lift={x=mid_x, y=y_pos, l=8}
+  self.top= {x=mid_x, y=y_pos, l=8}
+  self.draw=function(self)
     rect(self.x, self.y, self.x+self.w, self.y+self.h, 12)
     if (self.lift.y ~= self.y) then
       line(self.top.x, self.top.y,  self.top.x+self.top.l, self.top.y,  0)
       line(self.lift.x,self.lift.y, self.lift.x+self.top.l,self.lift.y, 12)
     end
   end
-}
+  return self
+end}
+b = b_class:new()
 -- player
 x,y = mid_x, b.y-8
 -- boundary
