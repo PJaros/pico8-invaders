@@ -4,12 +4,14 @@ __lua__
 -- general
 mid_x = flr((128-7)/2)
 -- box
-b_class = {new = function(self)
-  local mid_x = flr((128-7)/2)
+base_class = {new = function(self)
+  local mid_x = flr((128-7)/2)-1
   local gap   = 16
   local y_pos = 128-gap-1
   self.x=gap       self.y=y_pos
   self.w=128-gap*2 self.h=10
+  self.min=self.x-1
+  self.max=self.x+self.w-5
   self.lift={x=mid_x, y=y_pos, l=8}
   self.top= {x=mid_x, y=y_pos, l=8}
   self.draw=function(self)
@@ -21,15 +23,13 @@ b_class = {new = function(self)
   end
   return self
 end}
-b = b_class:new()
+base = base_class:new()
 -- player
-x,y = mid_x, b.y-8
--- boundary
-bmin,bmax = b.x, b.x+b.w-5
+x,y = mid_x, base.y-8
 -- shot: length, color, speed
 slen,scol,sspeed=4,7,5
 -- extra tank: first location, last location, space, remaining
-etx,elx,esp,etn=b.x+3,b.x+b.w-3-6,10,2
+etx,elx,esp,etn=base.x+3,base.x+base.w-3-6,10,2
 extra_tank = {}
 broken_tanks = {}
 broken_tank = {x=0,y=0,spr=2,flip=false}
@@ -48,7 +48,7 @@ a_shot,a_shot_size,a_shot_speed,a_shot_col = {},6,3,7
 a_lowest = {}
 a_score = {}
 -- bonus ship
-bs = {x=0, y=0, vis=true}
+bship = {x=0, y=0, vis=true}
 --Score
 score,highscore,score_width,score_col = 0,0,5,7
 -- game_state
@@ -111,7 +111,7 @@ function init_test(t)
       printh("i: "..tostr(i)..", points: "..tostr(calc_points({5, 10, 15}, i, 1)))
     end
   elseif (t == 6) then
-    bs = {x=x, y=0, vis=true}
+    bship = {x=x, y=0, vis=true}
     s.vis,s.x,s.y = true,x+3,y -- tank shoot
     -- init_alien()
     -- init_a_boundary()
@@ -155,7 +155,7 @@ function init_a_lowest()
 end
 function init_extra_tank()
   for n=1,etn do
-    local e = {x=etx+(n-1)*esp, y=b.y+2}
+    local e = {x=etx+(n-1)*esp, y=base.y+2}
     add(extra_tank, e)
   end
 end
@@ -222,8 +222,8 @@ function _update()
   end
 end
 function update_detect_fight_keys()
-  if (btn(⬅️) and x>bmin) x-=1
-  if (btn(➡️) and x<bmax) x+=1
+  if (btn(⬅️) and x>base.min) x-=1
+  if (btn(➡️) and x<base.max) x+=1
   if ((btn(🅾️) or btn(❎)) and not s.vis) then
     s.vis,s.x,s.y = true,x+3,y
   end
@@ -231,7 +231,7 @@ end
 
 function _draw()
   cls()
-  b:draw()
+  base:draw()
   draw_extra()
   draw_shot()
   if (debug_shot) then
@@ -254,12 +254,12 @@ function _draw()
   draw_score()
 end
 function draw_bonus_ship()
-  if (not bs.vis) return
-  if (debug) rectfill(bs.x,bs.y,bs.x+14,bs.y+8,1)
-  spr(4, bs.x, bs.y)
-  spr(4, bs.x+7, bs.y, 1, 1, true, false)
+  if (not bship.vis) return
+  if (debug) rectfill(bship.x,bship.y,bship.x+14,bship.y+8,1)
+  spr(4, bship.x, bship.y)
+  spr(4, bship.x+7, bship.y, 1, 1, true, false)
   for i=0,flr(15/4) do
-    if (i < 16) pset(bs.x+((time/4)%4)+(i*4), bs.y+5, 0)
+    if (i < 16) pset(bship.x+((time/4)%4)+(i*4), bship.y+5, 0)
   end
 end
 function draw_tank() spr(1,x,y,1,1) end
@@ -347,13 +347,13 @@ function update_kill_state()
     elseif (broken_tank.x > mid_x) then broken_tank.x -= broken_speed
     else broken_tank.x += broken_speed end
   elseif (state_k == "to_box") then
-    if (abs(broken_tank.y - (b.y+2)) < broken_speed) then
-      broken_tank.y = b.y+2
-      b.lift.y = broken_tank.y+8
+    if (abs(broken_tank.y - (base.y+2)) < broken_speed) then
+      broken_tank.y = base.y+2
+      base.lift.y = broken_tank.y+8
       state_k = "to_junk_yard"
     else
       broken_tank.y += broken_speed
-      b.lift.y = broken_tank.y+8
+      base.lift.y = broken_tank.y+8
     end
   elseif (state_k == "to_junk_yard") then
     if (abs(broken_tank.x - (elx-(#broken_tanks*esp))) < broken_speed) then
@@ -378,13 +378,13 @@ function update_kill_state()
       state_k = "push_new_to_top"
     else broken_tank.x += broken_speed end
   elseif (state_k == "push_new_to_top") then
-    if (abs(broken_tank.y - (b.y-8)) < broken_speed) then
+    if (abs(broken_tank.y - (base.y-8)) < broken_speed) then
       broken_tank = {x=0,y=0,spr=2,flip=false}
       state, state_k = "fight", ""
-      x, y = mid_x, b.y-8
+      x, y = mid_x, base.y-8
     else
       broken_tank.y -= broken_speed
-      b.lift.y = broken_tank.y+8
+      base.lift.y = broken_tank.y+8
     end
   end
 end
@@ -449,8 +449,8 @@ function detect_alien_hit()
 end
 function detect_shot_ground_hit()
   foreach(a_shot, function(a)
-    if (b.x <= a.x+1 and a.x <= b.x+b.w) then
-      if (a.y+a_shot_size-1 >= b.y) del(a_shot, a) -- printh("shot ground1")
+    if (base.x <= a.x+1 and a.x <= base.x+base.w) then
+      if (a.y+a_shot_size-1 >= base.y) del(a_shot, a) -- printh("shot ground1")
     else
       if (a.y+a_shot_size-1 >= 128) del(a_shot, a) -- printh("shot ground2")
     end
@@ -497,17 +497,17 @@ function detect_shot_tank_hit()
   end)
 end
 function detect_bonus_hit()
-  if (debug) rectfill(bs.x,bs.y,bs.x+14,bs.y+8,1)
-  if ((bs.x <= s.x and s.x < bs.x+14)
-      and ((bs.y <= s.y and s.y <= bs.y+8)
-       or  (bs.y <= s.y+slen and s.y+slen <= bs.y+8)))
+  if (debug) rectfill(bship.x,bship.y,bship.x+14,bship.y+8,1)
+  if ((bship.x <= s.x and s.x < bship.x+14)
+      and ((bship.y <= s.y and s.y <= bship.y+8)
+       or  (bship.y <= s.y+slen and s.y+slen <= bship.y+8)))
   then
-    bs.vis = False
+    bship.vis = False
     s.vis = False
     local point = 100
-    -- local i = bs.x
-    local i = (bs.x+(16/2)-((#tostr(point)*4)/2))
-    local j = bs.y
+    -- local i = bship.x
+    local i = (bship.x+(16/2)-((#tostr(point)*4)/2))
+    local j = bship.y
     add(a_score, {x=i, y=j, t=tostr(point), tik=point_tik})
   end
 end
