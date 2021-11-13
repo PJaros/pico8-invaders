@@ -398,7 +398,7 @@ function update_kill_state()
     if (abs(broken_tank.y - (base.y-8)) < broken_speed) then
       broken_tank = {x=0,y=0,spr=2,flip=false}
       state, state_k = "fight", ""
-      x, y = mid_x, base.y-8
+      player.x, player.y = mid_x, base.y-8
     else
       broken_tank.y -= broken_speed
       base.lift.y = broken_tank.y+8
