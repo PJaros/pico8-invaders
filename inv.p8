@@ -24,6 +24,22 @@ base_class = {new = function(self)
   return self
 end}
 base = base_class:new()
+sprite_class = {new = function(self, val)
+  val = val or {}
+  self.x=val.x or 0
+  self.y=val.y or 0
+  self.spr=val.spr or 0
+  self.flip=val.flip or false
+  self.draw=function(self)
+    spr(self.spr, self.x, self.y, 1, 1, self.flip, false)
+  end
+  return self
+end}
+tanks_class = {new = function(self)
+  self.extra = {}
+  self.broken = {}
+  self.moving = {}
+end}
 -- player
 x,y = mid_x, base.y-8
 -- shot: length, color, speed
