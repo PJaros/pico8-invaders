@@ -30,7 +30,7 @@ sprite_class = {new = function(self, val)
   self.y=val.y or 0
   self.spr=val.spr or 0
   self.flip=val.flip or false
-  self.draw=function(self)
+  self.draw=function()
     spr(self.spr, self.x, self.y, 1, 1, self.flip, false)
   end
   return self
@@ -39,9 +39,10 @@ tanks_class = {new = function(self)
   self.extra = {}
   self.broken = {}
   self.moving = {}
+  return self
 end}
 -- player
-x,y = mid_x, base.y-8
+player = sprite_class:new({spr=1, x=mid_x, y=base.y-8})
 -- shot: length, color, speed
 slen,scol,sspeed=4,7,5
 -- extra tank: first location, last location, space, remaining
@@ -91,7 +92,7 @@ end
 function init_test(t)
   local a_2 = a_types[2]
   if (t == 1) then
-    ax,ay = x,y-30
+    ax,ay = player.x,player.y-30
     add(alien, {spr={10,11}, points=a_2.points, x=0, y=0, col=col_free})
     init_a_boundary()
     init_a_lowest()
@@ -99,7 +100,7 @@ function init_test(t)
     add(a_shot, {x=v.x+ax+3, y=v.y+ay+3}) -- alien shot
     s.vis,s.x,s.y = true,x+3,y -- tank shoot
   elseif (t == 2) then
-    ax,ay = x,y-30
+    ax,ay = player.x,player.y-30
     add(alien, {spr={10,11}, points=a_2.points, x=-4, y=0, col=col_free})
     init_a_boundary()
     init_a_lowest()
@@ -107,7 +108,7 @@ function init_test(t)
     s.vis,s.x,s.y = true,x+3,y -- tank shoot
     -- add(a_shot, {x=v.x+ax+3, y=v.y+ay+3}) -- alien shot
   elseif (t == 3) then
-    ax,ay = x,y-30
+    ax,ay = player.x,player.y-30
     add(alien, {spr={10,11}, points=a_2.points, x=4, y=0, col=col_free})
     init_a_boundary()
     init_a_lowest()
@@ -115,7 +116,7 @@ function init_test(t)
     s.vis,s.x,s.y = true,x+3,y -- tank shoot
     -- add(a_shot, {x=v.x+ax+3, y=v.y+ay+3}) -- alien shot
   elseif (t == 4) then
-    ax,ay = x,y-30
+    ax,ay = player.x,player.y-30
     add(alien, {spr={10,11}, points=a_2.points, x=0, y=0, col=col_free})
     init_a_boundary()
     init_a_lowest()
@@ -238,10 +239,10 @@ function _update()
   end
 end
 function update_detect_fight_keys()
-  if (btn(⬅️) and x>base.min) x-=1
-  if (btn(➡️) and x<base.max) x+=1
+  if (btn(⬅️) and player.x>base.min) player.x-=1
+  if (btn(➡️) and player.x<base.max) player.x+=1
   if ((btn(🅾️) or btn(❎)) and not s.vis) then
-    s.vis,s.x,s.y = true,x+3,y
+    s.vis,s.x,s.y = true,player.x+3,player.y
   end
 end
 
@@ -258,7 +259,7 @@ function _draw()
   if (state=="killyou") then draw_broken_tank()
   elseif (state=="game_over") then
     --nothing yet
-  else draw_tank() end
+  else player.draw() end
   if (state_t == 6) then
     draw_bonus_ship()
   end
@@ -490,18 +491,18 @@ function detect_shot_shot_hit()
 end
 function detect_shot_tank_hit()
   foreach(a_shot, function(as)
-    if ((as.x >= x and as.x <= x+7) or
-        (as.x+1 >= x and as.x+1 <= x+7))
+    if ((as.x >= player.x and as.x <= player.x+7) or
+        (as.x+1 >= player.x and as.x+1 <= player.x+7))
     then
-      if ((as.y+a_shot_size >= y+3 and as.y+a_shot_size <= y+8)
-          or (as.y >= y+3 and as.y <= y+8)) then
+      if ((as.y+a_shot_size >= player.y+3 and as.y+a_shot_size <= player.y+8)
+          or (as.y >= player.y+3 and as.y <= player.y+8)) then
         del(a_shot, as)
         if (#extra_tank == 0) then
           state = "gameover"
         else
           state,state_k="killyou","to_mid"
-          local p = as.x-x
-          broken_tank = {x=x, y=y, spr=3, flip=false}
+          local p = as.x-player.x
+          broken_tank = {x=player.x, y=player.y, spr=3, flip=false}
           if (2 <= p and p < 4) then
             broken_tank.spr = 2
             if (rnd(1) < 0.5) broken_tank.flip = true
@@ -527,7 +528,7 @@ function detect_bonus_hit()
     add(a_score, {x=i, y=j, t=tostr(point), tik=point_tik})
   end
 end
-function new_shot() return {x=x,y=y,vis=false} end
+function new_shot() return {x=player.x,y=player.y,vis=false} end
 function draw_shot() if (s.vis) line(s.x,s.y,s.x,s.y+slen,scol) end
 function draw_shot2()
   if (s.vis) then
