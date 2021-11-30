@@ -4,61 +4,59 @@ __lua__
 -- general
 mid_x = flr((128-7)/2)
 -- box
-base_class = {new = function(self)
+base_class = {new = function(self, o)
   local mid_x = flr((128-7)/2)-1
   local gap   = 16
   local y_pos = 128-gap-1
-  self.x=gap       self.y=y_pos
-  self.w=128-gap*2 self.h=10
-  self.min=self.x-1
-  self.max=self.x+self.w-5
-  self.lift={x=mid_x, y=y_pos, l=8}
-  self.top= {x=mid_x, y=y_pos, l=8}
-  self.draw=function(self)
+  o = o or {}
+  o.x=gap       o.y=y_pos
+  o.w=128-gap*2 o.h=10
+  o.min=o.x-1
+  o.max=o.x+o.w-5
+  o.lift={x=mid_x, y=y_pos, l=8}
+  o.top= {x=mid_x, y=y_pos, l=8}
+  o.draw=function(self)
     rect(self.x, self.y, self.x+self.w, self.y+self.h, 12)
     if (self.lift.y ~= self.y) then
       line(self.top.x, self.top.y,  self.top.x+self.top.l, self.top.y,  0)
       line(self.lift.x,self.lift.y, self.lift.x+self.top.l,self.lift.y, 12)
     end
   end
-  return self
+  setmetatable(o, self)
+  self.__index = self
+  return o
 end}
 base = base_class:new()
-sprite_class = {new = function(self, val)
-  val = val or {}
-  self.x=val.x or 0
-  self.y=val.y or 0
-  self.spr=val.spr or 0
-  self.flip=val.flip or false
-  self.draw=function()
+sprite_class = {new = function(self, o)
+  -- x, y, spr, flip
+  -- lua OOP see https://www.lua.org/pil/16.1.html
+  o = o or {}   -- create object if user does not provide one
+  o.flip=o.flip or false
+  o.draw=function(self)
     spr(self.spr, self.x, self.y, 1, 1, self.flip, false)
   end
-  return self
+  setmetatable(o, self)
+  self.__index = self
+  return o
 end}
-tanks_class = {new = function(self)
-  self.etx = base.x+3
-  self.elx = base.x+base.w-3-6
-  self.esp = 10
-  self.etn = 2
-  self.extra_tank = {}
-  self.moving = {x=0,y=0,spr=2,flip=false}
-  self.broken_collect = {}
-  for n=1,self.etn do
-    local e = {x=self.etx+(n-1)*self.esp, y=base.y+2}
-    add(self.extra_tank, e)
+tanks_class = {new = function(self, o)
+  o = o or {}
+  o.etx = base.x+3
+  o.elx = base.x+base.w-3-6
+  o.esp = 10
+  o.etn = 2
+  o.extra_tank = {}
+  o.moving = sprite_class:new{x=0,y=0,spr=2}
+  o.broken_collect = {}
+  for n=1,o.etn do
+    add(o.extra_tank, sprite_class:new{x=o.etx+(n-1)*o.esp, y=base.y+2, spr=1})
   end
--- function draw_extra() foreach(extra_tank, function(e) spr(1, e.x, e.y) end) end
--- function draw_moving()
---   spr(moving.spr, moving.x, moving.y, 1, 1, moving.flip, false) end
--- function draw_broken_collect()
---   foreach(broken_collect, function(b) spr(b.spr, b.x, b.y, 1, 1, b.flip, false) end)
-  
-  self.draw = function()
-    foreach(self.extra_tank, function(e) spr(1, e.x, e.y) end)
-    if (state=="killyou") spr(self.moving.spr, self.moving.x, self.moving.y, 1, 1, self.moving.flip, false)
-    foreach(self.broken_collect, function(b) spr(b.spr, b.x, b.y, 1, 1, b.flip, false) end)
+  o.draw = function(self)
+    foreach(self.extra_tank, function(e) e:draw() end)
+    if (state=="killyou") self.moving:draw()
+    foreach(self.broken_collect, function(b) b:draw() end)
   end
-  self.update = function()
+  o.update = function(self)
     if (state_k == "to_mid") then
       if (abs(self.moving.x - mid_x) < broken_speed) then
         self.moving.x = mid_x
@@ -78,15 +76,15 @@ tanks_class = {new = function(self)
       local max_x = self.elx-(#self.broken_collect*self.esp)
       if (abs(self.moving.x - max_x) < broken_speed) then
         self.moving.x = max_x
-        add(self.broken_collect, {x=self.moving.x, y=self.moving.y, spr=self.moving.spr, flip=self.moving.flip})
+        local b = sprite_class:new{x=self.moving.x, y=self.moving.y, spr=self.moving.spr, flip=self.moving.flip}
+        add(self.broken_collect, b)
         local len_et = #self.extra_tank
         local n_et = self.extra_tank[len_et]
-        -- printh("len_et: "..len_et..", self.extra_tank: "..tostring(self.extra_tank))
         if (len_et == 0) then
           state_k, state = "", "game_over"
         else
           state_k = "fetch_new_to_mid"
-          self.moving = {x=n_et.x, y=n_et.y, spr=1, flip=false}
+          self.moving = sprite_class:new{x=n_et.x, y=n_et.y, spr=1}
           del(self.extra_tank, n_et)
         end
       else
@@ -99,7 +97,7 @@ tanks_class = {new = function(self)
       else self.moving.x += broken_speed end
     elseif (state_k == "push_new_to_top") then
       if (abs(self.moving.y - (base.y-8)) < broken_speed) then
-        self.moving = {x=0,y=0,spr=2,flip=false}
+        self.moving = sprite_class:new{x=0,y=0,spr=2}
         state, state_k = "fight", ""
         player.x, player.y = mid_x, base.y-8
       else
@@ -108,7 +106,9 @@ tanks_class = {new = function(self)
       end
     end
   end
-  return self
+  setmetatable(o, self)
+  self.__index = self
+  return o
 end}
 tanks = tanks_class:new()
 -- player
@@ -287,7 +287,7 @@ function _update()
     detect_shot_shot_hit()
     detect_alien_hit()
     -- update_kill_state()
-    tanks.update()
+    tanks:update()
     update_a_score()
   elseif (state=="gameover") then
     update_shot()
@@ -309,9 +309,9 @@ end
 function _draw()
   cls()
   base:draw()
-  tanks.draw()
+  tanks:draw()
   if (state!="killyou") then
-    player.draw()
+    player:draw()
   end 
   draw_shot()
   if (debug_shot) then
@@ -506,7 +506,8 @@ function detect_shot_tank_hit()
         else
           state,state_k="killyou","to_mid"
           local p = as.x-player.x
-          tanks.moving = {x=player.x, y=player.y, spr=3, flip=false}
+          -- tanks.moving = {x=player.x, y=player.y, spr=3, flip=false}
+          tanks.moving = sprite_class:new{x=player.x, y=player.y, spr=3}
           if (2 <= p and p < 4) then
             tanks.moving.spr = 2
             if (rnd(1) < 0.5) tanks.moving.flip = true
