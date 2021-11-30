@@ -324,6 +324,9 @@ function _draw()
   base:draw()
   -- draw_extra()
   tanks.draw()
+  if (state!="killyou") then
+    player.draw()
+  end 
   draw_shot()
   if (debug_shot) then
     draw_shot2()
@@ -333,7 +336,8 @@ function _draw()
   -- if (state=="killyou") then draw_broken_tank()
   if (state=="game_over") then
     --nothing yet
-  else player.draw() end
+  -- else player.draw()
+  end
   if (state_t == 6) then
     draw_bonus_ship()
   end
