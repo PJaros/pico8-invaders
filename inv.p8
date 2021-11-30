@@ -36,51 +36,49 @@ sprite_class = {new = function(self, val)
   return self
 end}
 tanks_class = {new = function(self)
-  self.extra = {}
-  self.broken = {}
-  self.moving = {}
   self.etx = base.x+3
   self.elx = base.x+base.w-3-6
   self.esp = 10
   self.etn = 2
   self.extra_tank = {}
-  self.broken_tank = {x=0,y=0,spr=2,flip=false}
-  self.broken_tanks = {}
+  self.moving = {x=0,y=0,spr=2,flip=false}
+  self.broken_collect = {}
   for n=1,self.etn do
     local e = {x=self.etx+(n-1)*self.esp, y=base.y+2}
     add(self.extra_tank, e)
   end
 -- function draw_extra() foreach(extra_tank, function(e) spr(1, e.x, e.y) end) end
--- function draw_broken_tank()
---   spr(broken_tank.spr, broken_tank.x, broken_tank.y, 1, 1, broken_tank.flip, false) end
--- function draw_broken_tanks()
---   foreach(broken_tanks, function(b) spr(b.spr, b.x, b.y, 1, 1, b.flip, false) end)
+-- function draw_moving()
+--   spr(moving.spr, moving.x, moving.y, 1, 1, moving.flip, false) end
+-- function draw_broken_collect()
+--   foreach(broken_collect, function(b) spr(b.spr, b.x, b.y, 1, 1, b.flip, false) end)
   
   self.draw = function()
     foreach(self.extra_tank, function(e) spr(1, e.x, e.y) end)
-    if (state=="killyou") spr(self.broken_tank.spr, self.broken_tank.x, self.broken_tank.y, 1, 1, self.broken_tank.flip, false)
-    foreach(self.broken_tanks, function(b) spr(b.spr, b.x, b.y, 1, 1, b.flip, false) end)
+    if (state=="killyou") spr(self.moving.spr, self.moving.x, self.moving.y, 1, 1, self.moving.flip, false)
+    foreach(self.broken_collect, function(b) spr(b.spr, b.x, b.y, 1, 1, b.flip, false) end)
   end
   self.update = function()
     if (state_k == "to_mid") then
-      if (abs(self.broken_tank.x - mid_x) < broken_speed) then
-        self.broken_tank.x = mid_x
+      if (abs(self.moving.x - mid_x) < broken_speed) then
+        self.moving.x = mid_x
         state_k = "to_box"
-      elseif (self.broken_tank.x > mid_x) then self.broken_tank.x -= broken_speed
-      else self.broken_tank.x += broken_speed end
+      elseif (self.moving.x > mid_x) then self.moving.x -= broken_speed
+      else self.moving.x += broken_speed end
     elseif (state_k == "to_box") then
-      if (abs(self.broken_tank.y - (base.y+2)) < broken_speed) then
-        self.broken_tank.y = base.y+2
-        base.lift.y = self.broken_tank.y+8
+      if (abs(self.moving.y - (base.y+2)) < broken_speed) then
+        self.moving.y = base.y+2
+        base.lift.y = self.moving.y+8
         state_k = "to_junk_yard"
       else
-        self.broken_tank.y += broken_speed
-        base.lift.y = self.broken_tank.y+8
+        self.moving.y += broken_speed
+        base.lift.y = self.moving.y+8
       end
     elseif (state_k == "to_junk_yard") then
-      if ((abs(self.broken_tank.x - self.elx-(#self.broken_tanks*self.esp))) < broken_speed) then
-        self.broken_tank.x = self.elx-(#self.broken_tanks*self.esp)
-        add(self.broken_tanks, {x=self.broken_tank.x, y=self.broken_tank.y, spr=self.broken_tank.spr, flip=self.broken_tank.flip})
+      local max_x = self.elx-(#self.broken_collect*self.esp)
+      if (abs(self.moving.x - max_x) < broken_speed) then
+        self.moving.x = max_x
+        add(self.broken_collect, {x=self.moving.x, y=self.moving.y, spr=self.moving.spr, flip=self.moving.flip})
         local len_et = #self.extra_tank
         local n_et = self.extra_tank[len_et]
         -- printh("len_et: "..len_et..", self.extra_tank: "..tostring(self.extra_tank))
@@ -88,25 +86,25 @@ tanks_class = {new = function(self)
           state_k, state = "", "game_over"
         else
           state_k = "fetch_new_to_mid"
-          self.broken_tank = {x=n_et.x, y=n_et.y, spr=1, flip=false}
+          self.moving = {x=n_et.x, y=n_et.y, spr=1, flip=false}
           del(self.extra_tank, n_et)
         end
       else
-        self.broken_tank.x += broken_speed
+        self.moving.x += broken_speed
       end
     elseif (state_k == "fetch_new_to_mid") then
-      if (abs(self.broken_tank.x - mid_x) < broken_speed) then
-        self.broken_tank.x = mid_x
+      if (abs(self.moving.x - mid_x) < broken_speed) then
+        self.moving.x = mid_x
         state_k = "push_new_to_top"
-      else self.broken_tank.x += broken_speed end
+      else self.moving.x += broken_speed end
     elseif (state_k == "push_new_to_top") then
-      if (abs(self.broken_tank.y - (base.y-8)) < broken_speed) then
-        self.broken_tank = {x=0,y=0,spr=2,flip=false}
+      if (abs(self.moving.y - (base.y-8)) < broken_speed) then
+        self.moving = {x=0,y=0,spr=2,flip=false}
         state, state_k = "fight", ""
         player.x, player.y = mid_x, base.y-8
       else
-        self.broken_tank.y -= broken_speed
-        base.lift.y = self.broken_tank.y+8
+        self.moving.y -= broken_speed
+        base.lift.y = self.moving.y+8
       end
     end
   end
@@ -117,11 +115,6 @@ tanks = tanks_class:new()
 player = sprite_class:new({spr=1, x=mid_x, y=base.y-8})
 -- shot: length, color, speed
 slen,scol,sspeed=4,7,5
--- extra tank: first location, last location, space, remaining
--- etx,elx,esp,etn=base.x+3,base.x+base.w-3-6,10,2
--- extra_tank = {}
--- broken_tanks = {}
--- broken_tank = {x=0,y=0,spr=2,flip=false}
 broken_speed = 1
 -- alien_step
 default_atime,default_alen = 10,2
@@ -242,12 +235,6 @@ function init_a_lowest()
     add(a_lowest, v)
   end
 end
--- function init_extra_tank()
---   for n=1,etn do
---     local e = {x=etx+(n-1)*esp, y=base.y+2}
---     add(extra_tank, e)
---   end
--- end
 
 function _update()
   time += 1
@@ -322,7 +309,6 @@ end
 function _draw()
   cls()
   base:draw()
-  -- draw_extra()
   tanks.draw()
   if (state!="killyou") then
     player.draw()
@@ -333,15 +319,12 @@ function _draw()
     draw_shot3()
   end
 
-  -- if (state=="killyou") then draw_broken_tank()
   if (state=="game_over") then
     --nothing yet
-  -- else player.draw()
   end
   if (state_t == 6) then
     draw_bonus_ship()
   end
-  -- draw_broken_tanks()
 
   draw_alien_shot()
   draw_alien()
@@ -357,12 +340,6 @@ function draw_bonus_ship()
     if (i < 16) pset(bship.x+((time/4)%4)+(i*4), bship.y+5, 0)
   end
 end
--- function draw_broken_tank()
---   spr(broken_tank.spr, broken_tank.x, broken_tank.y, 1, 1, broken_tank.flip, false) end
--- function draw_broken_tanks()
---   foreach(broken_tanks, function(b) spr(b.spr, b.x, b.y, 1, 1, b.flip, false) end)
--- end
--- function draw_extra() foreach(extra_tank, function(e) spr(1, e.x, e.y) end) end
 function draw_alien_shot()
   for as in all(a_shot) do
     for i=0,a_shot_size-1 do
@@ -432,56 +409,6 @@ function update_generate_a_shot()
   -- draw_shot()
   -- state="stop"
 end
--- function update_kill_state()
---   local btx,bty = broken_tank.x,broken_tank.y
---   if (state_k == "to_mid") then
---     if (abs(broken_tank.x - mid_x) < broken_speed) then
---       broken_tank.x = mid_x
---       state_k = "to_box"
---     elseif (broken_tank.x > mid_x) then broken_tank.x -= broken_speed
---     else broken_tank.x += broken_speed end
---   elseif (state_k == "to_box") then
---     if (abs(broken_tank.y - (base.y+2)) < broken_speed) then
---       broken_tank.y = base.y+2
---       base.lift.y = broken_tank.y+8
---       state_k = "to_junk_yard"
---     else
---       broken_tank.y += broken_speed
---       base.lift.y = broken_tank.y+8
---     end
---   elseif (state_k == "to_junk_yard") then
---     if (abs(broken_tank.x - (elx-(#broken_tanks*esp))) < broken_speed) then
---       broken_tank.x = elx-(#broken_tanks*esp)
---       add(broken_tanks, {x=broken_tank.x, y=broken_tank.y, spr=broken_tank.spr, flip=broken_tank.flip})
---       local len_et = #extra_tank
---       local n_et = extra_tank[len_et]
---       -- printh("len_et: "..len_et..", extra_tank: "..tostring(extra_tank))
---       if (len_et == 0) then
---         state_k, state = "", "game_over"
---       else
---         state_k = "fetch_new_to_mid"
---         broken_tank = {x=n_et.x, y=n_et.y, spr=1, flip=false}
---         del(extra_tank, n_et)
---       end
---     else
---       broken_tank.x += broken_speed
---     end
---   elseif (state_k == "fetch_new_to_mid") then
---     if (abs(broken_tank.x - mid_x) < broken_speed) then
---       broken_tank.x = mid_x
---       state_k = "push_new_to_top"
---     else broken_tank.x += broken_speed end
---   elseif (state_k == "push_new_to_top") then
---     if (abs(broken_tank.y - (base.y-8)) < broken_speed) then
---       broken_tank = {x=0,y=0,spr=2,flip=false}
---       state, state_k = "fight", ""
---       player.x, player.y = mid_x, base.y-8
---     else
---       broken_tank.y -= broken_speed
---       base.lift.y = broken_tank.y+8
---     end
---   end
--- end
 function update_a_score()
   foreach(a_score, function(a)
     if (a.tik <= 0) del(a_score, a)
@@ -579,12 +506,12 @@ function detect_shot_tank_hit()
         else
           state,state_k="killyou","to_mid"
           local p = as.x-player.x
-          tanks.broken_tank = {x=player.x, y=player.y, spr=3, flip=false}
+          tanks.moving = {x=player.x, y=player.y, spr=3, flip=false}
           if (2 <= p and p < 4) then
-            tanks.broken_tank.spr = 2
-            if (rnd(1) < 0.5) tanks.broken_tank.flip = true
-          elseif (p >= 4) then tanks.broken_tank.flip = true end
-        -- printh("killyou!, p: "..p..", spr: "..tanks.broken_tank.spr..", flip: "..tostr(tanks.broken_tank. flip))
+            tanks.moving.spr = 2
+            if (rnd(1) < 0.5) tanks.moving.flip = true
+          elseif (p >= 4) then tanks.moving.flip = true end
+        -- printh("killyou!, p: "..p..", spr: "..tanks.moving.spr..", flip: "..tostr(tanks.moving. flip))
         end
       end
     end
