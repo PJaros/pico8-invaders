@@ -111,6 +111,23 @@ tanks_class = {new = function(self, o)
   return o
 end}
 tanks = tanks_class:new()
+ashot_class = {new = function(self, o)
+  -- x, y
+  o = o or {}
+  o.speed = 3
+  o.draw=function(self) 
+    for i=0,a_shot_size-1 do
+      pset(self.x+((self.y+i)%2), self.y+i, a_shot_col)
+    end
+  end
+  o.update=function(self)
+    self.y += self.speed
+  end
+  setmetatable(o, self)
+  self.__index = self
+  return o
+end}
+ashots = {}
 -- player
 player = sprite_class:new({spr=1, x=mid_x, y=base.y-8})
 -- shot: length, color, speed
@@ -126,7 +143,7 @@ col_free,col_touch = 3,10
 a_types = {{}, {len=0, points={5,10,15}, spr={10,11}}}
 point_tik = 8
 alien = {}
-a_shot,a_shot_size,a_shot_speed,a_shot_col = {},6,3,7
+a_shot_size,a_shot_speed,a_shot_col = 6,3,7
 a_lowest = {}
 a_score = {}
 -- bonus ship
@@ -162,7 +179,7 @@ function init_test(t)
     init_a_boundary()
     init_a_lowest()
     local v = a_lowest[1]
-    add(a_shot, {x=v.x+ax+3, y=v.y+ay+3}) -- alien shot
+    add(ashots, ashot_class:new{x=v.x+ax+3, y=v.y+ay+3}) -- alien shot
     s.vis,s.x,s.y = true,x+3,y -- tank shoot
   elseif (t == 2) then
     ax,ay = player.x,player.y-30
@@ -171,7 +188,7 @@ function init_test(t)
     init_a_lowest()
     local v = a_lowest[1]
     s.vis,s.x,s.y = true,x+3,y -- tank shoot
-    -- add(a_shot, {x=v.x+ax+3, y=v.y+ay+3}) -- alien shot
+    -- add(ashots, ashot_class:new{x=v.x+ax+3, y=v.y+ay+3}) -- alien shot
   elseif (t == 3) then
     ax,ay = player.x,player.y-30
     add(alien, {spr={10,11}, points=a_2.points, x=4, y=0, col=col_free})
@@ -179,14 +196,14 @@ function init_test(t)
     init_a_lowest()
     local v = a_lowest[1]
     s.vis,s.x,s.y = true,x+3,y -- tank shoot
-    -- add(a_shot, {x=v.x+ax+3, y=v.y+ay+3}) -- alien shot
+    -- add(ashots, ashot_class:new{x=v.x+ax+3, y=v.y+ay+3}) -- alien shot
   elseif (t == 4) then
     ax,ay = player.x,player.y-30
     add(alien, {spr={10,11}, points=a_2.points, x=0, y=0, col=col_free})
     init_a_boundary()
     init_a_lowest()
     local v = a_lowest[1]
-    add(a_shot, {x=v.x+ax+3, y=v.y+ay+3}) -- alien shot
+    add(ashots, ashot_class:new{x=v.x+ax+3, y=v.y+ay+3}) -- alien shot
     -- s.vis,s.x,s.y = true,x+3,y -- tank shoot
   elseif (t == 5) then
     for i=0,9 do
@@ -341,11 +358,7 @@ function draw_bonus_ship()
   end
 end
 function draw_alien_shot()
-  for as in all(a_shot) do
-    for i=0,a_shot_size-1 do
-      pset(as.x+((as.y+i)%2), as.y+i, a_shot_col)
-    end
-  end
+  foreach(ashots, function(a) a:draw() end)
 end
 function draw_alien()
   if (debug) rect(axmin+ax,aymin+ay,axmax+ax,aymax+ay, 7)
@@ -399,13 +412,13 @@ function update_alien()
     end
   end
 end
-function update_move_a_shot() foreach(a_shot, function(a) a.y += a_shot_speed end) end
+function update_move_a_shot() foreach(ashots, function(a) a:update() end) end
 function update_generate_a_shot()
   if (#a_lowest == 0) return
   if (rnd(1) > 0.05) return
   local k = flr(rnd(#a_lowest)+1)
   local v = a_lowest[k]
-  add(a_shot, {x=v.x+ax+3, y=v.y+ay+3})
+  add(ashots, ashot_class:new{x=v.x+ax+3, y=v.y+ay+3})
   -- draw_shot()
   -- state="stop"
 end
@@ -469,17 +482,17 @@ function detect_alien_hit()
   end
 end
 function detect_shot_ground_hit()
-  foreach(a_shot, function(a)
+  foreach(ashots, function(a)
     if (base.x <= a.x+1 and a.x <= base.x+base.w) then
-      if (a.y+a_shot_size-1 >= base.y) del(a_shot, a) -- printh("shot ground1")
+      if (a.y+a_shot_size-1 >= base.y) del(ashots, a) -- printh("shot ground1")
     else
-      if (a.y+a_shot_size-1 >= 128) del(a_shot, a) -- printh("shot ground2")
+      if (a.y+a_shot_size-1 >= 128) del(ashots, a) -- printh("shot ground2")
     end
   end)
 end
 function detect_shot_shot_hit()
   if (not s.vis) return
-  foreach(a_shot, function(as)
+  foreach(ashots, function(as)
     -- printh("as.x: "..as.x..", as.y: "..as.y..", x: "..x..", a_shot_size: ".. a_shot_size)
     -- printh(" s.x: "..s.x..",  s.y: "..s.y..", slen: "..slen)
     -- printh("as.y+a_shot_size: "..as.y+a_shot_size..", s.y+slen: "..s.y+slen)
@@ -487,26 +500,25 @@ function detect_shot_shot_hit()
       if ((as.y+a_shot_size >= s.y and as.y+a_shot_size <= s.y+slen)
           or (as.y >= s.y and as.y+a_shot_size <= s.y)) then
         -- printh("killshot!")
-        del(a_shot, as)
+        del(ashots, as)
         s.vis = false
       end
     end
   end)
 end
 function detect_shot_tank_hit()
-  foreach(a_shot, function(as)
+  foreach(ashots, function(as)
     if ((as.x >= player.x and as.x <= player.x+7) or
         (as.x+1 >= player.x and as.x+1 <= player.x+7))
     then
       if ((as.y+a_shot_size >= player.y+3 and as.y+a_shot_size <= player.y+8)
           or (as.y >= player.y+3 and as.y <= player.y+8)) then
-        del(a_shot, as)
+        del(ashots, as)
         if (#tanks.extra_tank == 0) then
           state = "gameover"
         else
           state,state_k="killyou","to_mid"
           local p = as.x-player.x
-          -- tanks.moving = {x=player.x, y=player.y, spr=3, flip=false}
           tanks.moving = sprite_class:new{x=player.x, y=player.y, spr=3}
           if (2 <= p and p < 4) then
             tanks.moving.spr = 2
@@ -542,7 +554,7 @@ function draw_shot2()
   end
 end
 function draw_shot3()
-  foreach(a_shot, function(as)
+  foreach(ashots, function(as)
     line(as.x,0,as.x,128,14)
     line(as.x+1,0,as.x+1,128,15)
     line(0,as.y,128,as.y,8)
