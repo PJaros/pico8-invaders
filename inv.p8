@@ -3,6 +3,8 @@ version 33
 __lua__
 -- general
 mid_x = flr((128-7)/2)
+--score
+score_col = 7
 -- box
 base_class = {new = function(self, o)
   local mid_x = flr((128-7)/2)-1
@@ -128,6 +130,33 @@ ashot_class = {new = function(self, o)
   return o
 end}
 ashots = {}
+ascore_class = {
+  color=score_col,
+  arr={},
+  add=function(val)
+    add(ascore_class.arr, ascore_class:new(val))
+  end,
+  update=function() foreach(ascore_class.arr, function(a) 
+    a:update()
+  end) end, 
+  draw=function() foreach(ascore_class.arr, function(a) 
+    a:draw()
+  end) end,
+  new=function(self, o)
+    -- x, y, t, tik
+    o = o or {}
+    o.draw=function(self) 
+      print(self.t, self.x, self.y, ascore_class.color)
+    end
+    o.update=function(self)
+      if (self.tik <= 0) del(ascore_class.arr, self)
+      self.tik -= 1    
+    end
+    setmetatable(o, self)
+    self.__index = self
+    return o
+end}
+
 -- player
 player = sprite_class:new({spr=1, x=mid_x, y=base.y-8})
 -- shot: length, color, speed
@@ -149,7 +178,7 @@ a_score = {}
 -- bonus ship
 bship = {x=0, y=0, vis=true}
 --Score
-score,highscore,score_width,score_col = 0,0,5,7
+score,highscore,score_width = 0,0,5
 -- game_state
 state,state_k,state_b="fight","",""
 --state,state_t="test",6
@@ -296,7 +325,7 @@ function _update()
     detect_shot_tank_hit()
     detect_alien_hit()
     update_generate_a_shot()
-    update_a_score()
+    ascore_class.update()
   elseif (state=="killyou") then
     update_shot()
     update_move_a_shot()
@@ -305,14 +334,14 @@ function _update()
     detect_alien_hit()
     -- update_kill_state()
     tanks:update()
-    update_a_score()
+    ascore_class.update()
   elseif (state=="gameover") then
     update_shot()
     update_move_a_shot()
     detect_shot_ground_hit()
     detect_shot_shot_hit()
     detect_alien_hit()
-    update_a_score()
+    ascore_class.update()
   end
 end
 function update_detect_fight_keys()
@@ -345,7 +374,7 @@ function _draw()
 
   draw_alien_shot()
   draw_alien()
-  draw_a_score()
+  ascore_class.draw()
   draw_score()
 end
 function draw_bonus_ship()
@@ -377,11 +406,6 @@ function draw_score()
   print("score "..fill_num(score, score_width).. "      highscore "..fill_num(highscore, score_width),0,128-5,score_col)
   print("",0,0)
 end
-function draw_a_score()
-  foreach(a_score, function(a) print(a.t, a.x, a.y, score_col) end)
-  print("",0,0)
-end
-
 function update_aline_speed()
   if (15 > #alien and #alien > 5) atime = 5
   if (5 >= #alien and #alien > 3) atime = 4
@@ -422,13 +446,6 @@ function update_generate_a_shot()
   -- draw_shot()
   -- state="stop"
 end
-function update_a_score()
-  foreach(a_score, function(a)
-    if (a.tik <= 0) del(a_score, a)
-    a.tik -= 1
-  end)
-  print("",0,0)
-end
 function calc_points(points, sx, ax)
   local zones = {}
   for i = 1,#points*2 do
@@ -458,9 +475,10 @@ function detect_alien_hit()
        local zone = flr(((s.x - (ax+a.x)) / 8) * #zones) + 1
        -- printh("zones: "..tostring(zones))
        local point = zones[zone]
-       local i = (ax+a.x+(8/2)-((#tostr(point)*4)/2))
+       local i = (ax+a.x+(8/2)-((#tostr(point)*4)/2)) + 1
        local j = ay+a.y
-       add(a_score, {x=i, y=j, t=tostr(point), tik=point_tik})
+       if (astate == "right") j += 1
+       ascore_class.add{x=i, y=j, t=tostr(point), tik=point_tik}
        -- printh("point: "..tostr(point)..", i: "..i..", j: "..j)
        score += point
        if (highscore < score) then
@@ -542,7 +560,7 @@ function detect_bonus_hit()
     -- local i = bship.x
     local i = (bship.x+(16/2)-((#tostr(point)*4)/2))
     local j = bship.y
-    add(a_score, {x=i, y=j, t=tostr(point), tik=point_tik})
+    ascore_class.add{x=i, y=j, t=tostr(point), tik=point_tik}
   end
 end
 function new_shot() return {x=player.x,y=player.y,vis=false} end
