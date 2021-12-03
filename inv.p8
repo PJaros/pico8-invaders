@@ -41,6 +41,7 @@ sprite_class = {new = function(self, o)
   self.__index = self
   return o
 end}
+
 tanks_class = {new = function(self, o)
   o = o or {}
   o.etx = base.x+3
@@ -113,6 +114,7 @@ tanks_class = {new = function(self, o)
   return o
 end}
 tanks = tanks_class:new()
+
 ashots = {}
 ashot_class = {
   add=function(val)
@@ -140,6 +142,30 @@ ashot_class = {
     self.__index = self
     return o
 end}
+
+pshot_class={
+  len=4, color=7, speed=5,
+  new=function(self, o)
+    -- x, y, vis
+    if (not o) stop("need parameters to create pshot")
+    o.len = pshot_class.len
+    o.update=function(self)
+      if (not self.vis) return
+      if self.y > -self.len then
+        self.y -= pshot_class.speed
+      else
+        self.vis = false
+      end
+    end
+    o.draw=function(self)
+      if (self.vis) line(self.x,self.y,self.x,self.y+self.len,pshot_class.color)
+    end
+    setmetatable(o, self)
+    self.__index = self
+    return o
+end}
+pshot = pshot_class:new{x=0,y=0,vis=false}
+
 ascore_class = {
   color=score_col,
   arr={},
@@ -170,7 +196,6 @@ end}
 -- player
 player = sprite_class:new({spr=1, x=mid_x, y=base.y-8})
 -- shot: length, color, speed
-slen,scol,sspeed=4,7,5
 broken_speed = 1
 -- alien_step
 default_atime,default_alen = 10,2
@@ -200,7 +225,6 @@ function _init()
   time = 0
   cartdata("pi_invaders_1")
   highscore = dget(0)
-  s = new_shot()
   if (state == "test") then
     init_test(state_t)
   else
@@ -219,14 +243,14 @@ function init_test(t)
     init_a_lowest()
     local v = a_lowest[1]
     ashot_class.add{x=v.x+ax+3, y=v.y+ay+3} -- alien shot
-    s.vis,s.x,s.y = true,x+3,y -- tank shoot
+    pshot.vis,pshot.x,pshot.y = true,x+3,y -- tank shoot
   elseif (t == 2) then
     ax,ay = player.x,player.y-30
     add(alien, {spr={10,11}, points=a_2.points, x=-4, y=0, col=col_free})
     init_a_boundary()
     init_a_lowest()
     local v = a_lowest[1]
-    s.vis,s.x,s.y = true,x+3,y -- tank shoot
+    pshot.vis,pshot.x,pshot.y = true,x+3,y -- tank shoot
     -- ashot_class.add{x=v.x+ax+3, y=v.y+ay+3} -- alien shot
   elseif (t == 3) then
     ax,ay = player.x,player.y-30
@@ -234,7 +258,7 @@ function init_test(t)
     init_a_boundary()
     init_a_lowest()
     local v = a_lowest[1]
-    s.vis,s.x,s.y = true,x+3,y -- tank shoot
+    pshot.vis,pshot.x,pshot.y = true,x+3,y -- tank shoot
     -- ashot_class.add{x=v.x+ax+3, y=v.y+ay+3} -- alien shot
   elseif (t == 4) then
     ax,ay = player.x,player.y-30
@@ -243,19 +267,18 @@ function init_test(t)
     init_a_lowest()
     local v = a_lowest[1]
     ashot_class.add{x=v.x+ax+3, y=v.y+ay+3} -- alien shot
-    -- s.vis,s.x,s.y = true,x+3,y -- tank shoot
+    -- pshot.vis,pshot.x,pshot.y = true,x+3,y -- tank shoot
   elseif (t == 5) then
     for i=0,9 do
       printh("i: "..tostr(i)..", points: "..tostr(calc_points({5, 10, 15}, i, 1)))
     end
   elseif (t == 6) then
     bship = {x=x, y=0, vis=true}
-    s.vis,s.x,s.y = true,x+3,y -- tank shoot
+    pshot.vis,pshot.x,pshot.y = true,x+3,y -- tank shoot
     -- init_alien()
     -- init_a_boundary()
     -- init_a_lowest()
     -- init_extra_tank()
-
   end
 end
 function init_alien()
@@ -298,35 +321,35 @@ function _update()
   if (state== "stop") then
   elseif (state=="test") then
     if (state_t == 1 and time < 4) then
-      update_shot()
+      pshot:update()
       ashot_class.update()
       detect_shot_shot_hit()
     elseif (state_t == 2 and time < 6) then
-      update_shot()
+      pshot:update()
       ashot_class.update()
       detect_shot_shot_hit()
       detect_shot_tank_hit()
       detect_alien_hit()
     elseif ((state_t >= 2 and state_t <= 3) and time < 6) then
-      update_shot()
+      pshot:update()
       ashot_class.update()
       detect_shot_shot_hit()
       detect_shot_tank_hit()
       detect_alien_hit()
     elseif ((state_t >= 4 and state_t <= 5) and time < 8) then
-      update_shot()
+      pshot:update()
       ashot_class.update()
       detect_shot_shot_hit()
       detect_shot_tank_hit()
       detect_alien_hit()
     elseif (state_t == 6) then
       -- update_bonus_ship()
-      update_shot()
+      pshot:update()
       detect_bonus_hit()
     end
   elseif (state=="fight") then
     update_detect_fight_keys()
-    update_shot()
+    pshot:update()
     ashot_class.update()
     update_aline_speed()
     update_alien()
@@ -337,7 +360,7 @@ function _update()
     update_generate_a_shot()
     ascore_class.update()
   elseif (state=="killyou") then
-    update_shot()
+    pshot:update()
     ashot_class.update()
     detect_shot_ground_hit()
     detect_shot_shot_hit()
@@ -346,7 +369,7 @@ function _update()
     tanks:update()
     ascore_class.update()
   elseif (state=="gameover") then
-    update_shot()
+    pshot:update()
     ashot_class.update()
     detect_shot_ground_hit()
     detect_shot_shot_hit()
@@ -357,8 +380,8 @@ end
 function update_detect_fight_keys()
   if (btn(⬅️) and player.x>base.min) player.x-=1
   if (btn(➡️) and player.x<base.max) player.x+=1
-  if ((btn(🅾️) or btn(❎)) and not s.vis) then
-    s.vis,s.x,s.y = true,player.x+3,player.y
+  if ((btn(🅾️) or btn(❎)) and not pshot.vis) then
+    pshot.vis,pshot.x,pshot.y = true,player.x+3,player.y
   end
 end
 
@@ -369,7 +392,7 @@ function _draw()
   if (state!="killyou") then
     player:draw()
   end 
-  draw_shot()
+  pshot:draw()
   if (debug_shot) then
     draw_shot2()
     draw_shot3()
@@ -465,11 +488,11 @@ function calc_points(points, sx, ax)
 end
 function detect_alien_hit()
   local does_touch = false
-  if (s.vis == false) return
+  if (pshot.vis == false) return
   for a in all(alien) do
-    if ((ax+a.x <= s.x and s.x < ax+a.x+8)
-        and ((ay+a.y <= s.y and s.y <= ay+a.y+8)
-         or  (ay+a.y <= s.y+slen and s.y+slen <= ay+a.y+8)))
+    if ((ax+a.x <= pshot.x and pshot.x < ax+a.x+8)
+        and ((ay+a.y <= pshot.y and pshot.y <= ay+a.y+8)
+         or  (ay+a.y <= pshot.y+pshot.len and pshot.y+pshot.len <= ay+a.y+8)))
     then
        does_touch = true
        local points = a.points
@@ -478,7 +501,7 @@ function detect_alien_hit()
          if (i <= #points) then add(zones, points[i])
          else add(zones, points[#points-(i-#points)]) end
        end
-       local zone = flr(((s.x - (ax+a.x)) / 8) * #zones) + 1
+       local zone = flr(((pshot.x - (ax+a.x)) / 8) * #zones) + 1
        -- printh("zones: "..tostring(zones))
        local point = zones[zone]
        local i = (ax+a.x+(8/2)-((#tostr(point)*4)/2)) + 1
@@ -493,7 +516,7 @@ function detect_alien_hit()
        end
        if (not debug) then
          del(alien, a)
-         s.vis = false
+         pshot.vis = false
        end
        if (debug) a.col = col_touch
        if (#alien == 0) state="mid"
@@ -515,17 +538,17 @@ function detect_shot_ground_hit()
   end)
 end
 function detect_shot_shot_hit()
-  if (not s.vis) return
+  if (not pshot.vis) return
   foreach(ashots, function(as)
     -- printh("as.x: "..as.x..", as.y: "..as.y..", x: "..x..", a_shot_size: ".. a_shot_size)
-    -- printh(" s.x: "..s.x..",  s.y: "..s.y..", slen: "..slen)
-    -- printh("as.y+a_shot_size: "..as.y+a_shot_size..", s.y+slen: "..s.y+slen)
-    if (as.x == s.x or as.x+1 == s.x) then
-      if ((as.y+a_shot_size >= s.y and as.y+a_shot_size <= s.y+slen)
-          or (as.y >= s.y and as.y+a_shot_size <= s.y)) then
+    -- printh(" s.x: "..pshot.x..",  s.y: "..pshot.y..", s.len: "..pshot.len)
+    -- printh("as.y+a_shot_size: "..as.y+a_shot_size..", s.y+s.len: "..pshot.y+pshot.len)
+    if (as.x == pshot.x or as.x+1 == pshot.x) then
+      if ((as.y+a_shot_size >= pshot.y and as.y+a_shot_size <= pshot.y+pshot.len)
+          or (as.y >= pshot.y and as.y+a_shot_size <= pshot.y)) then
         -- printh("killshot!")
         del(ashots, as)
-        s.vis = false
+        pshot.vis = false
       end
     end
   end)
@@ -556,12 +579,12 @@ function detect_shot_tank_hit()
 end
 function detect_bonus_hit()
   if (debug) rectfill(bship.x,bship.y,bship.x+14,bship.y+8,1)
-  if ((bship.x <= s.x and s.x < bship.x+14)
-      and ((bship.y <= s.y and s.y <= bship.y+8)
-       or  (bship.y <= s.y+slen and s.y+slen <= bship.y+8)))
+  if ((bship.x <= pshot.x and pshot.x < bship.x+14)
+      and ((bship.y <= pshot.y and pshot.y <= bship.y+8)
+       or  (bship.y <= pshot.y+pshot.len and pshot.y+pshot.len <= bship.y+8)))
   then
     bship.vis = False
-    s.vis = False
+    pshot.vis = False
     local point = 100
     -- local i = bship.x
     local i = (bship.x+(16/2)-((#tostr(point)*4)/2))
@@ -569,12 +592,10 @@ function detect_bonus_hit()
     ascore_class.add{x=i, y=j, t=tostr(point), tik=point_tik}
   end
 end
-function new_shot() return {x=player.x,y=player.y,vis=false} end
-function draw_shot() if (s.vis) line(s.x,s.y,s.x,s.y+slen,scol) end
 function draw_shot2()
-  if (s.vis) then
-    line(0,s.y,128,s.y,8)
-    line(0,s.y+slen,128,s.y+slen,10)
+  if (pshot.vis) then
+    line(0,pshot.y,128,pshot.y,8)
+    line(0,pshot.y+pshot.len,128,pshot.y+pshot.len,10)
   end
 end
 function draw_shot3()
@@ -584,14 +605,6 @@ function draw_shot3()
     line(0,as.y,128,as.y,8)
     line(0,as.y+a_shot_size,128,as.y+a_shot_size,10)
   end)
-end
-function update_shot()
-  if (not s.vis) return
-  if s.y > -slen then
-    s.y -= sspeed
-  else
-    s.vis = false
-  end
 end
 
 function tostring(any)
