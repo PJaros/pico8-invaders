@@ -117,6 +117,7 @@ tanks = tanks_class:new()
 
 ashots = {}
 ashot_class = {
+  size=6, speed=3, color=7,
   add=function(val)
     add(ashots, ashot_class:new(val))
   end,
@@ -129,14 +130,14 @@ ashot_class = {
   new=function(self, o)
     -- x, y
     o = o or {}
-    o.speed = 3
+    o.size=ashot_class.size
     o.draw=function(self) 
-      for i=0,a_shot_size-1 do
-        pset(self.x+((self.y+i)%2), self.y+i, a_shot_col)
+      for i=0,self.size-1 do
+        pset(self.x+((self.y+i)%2), self.y+i, ashot_class.color)
       end
     end
     o.update=function(self)
-      self.y += self.speed
+      self.y += ashot_class.speed
     end
     setmetatable(o, self)
     self.__index = self
@@ -207,7 +208,6 @@ col_free,col_touch = 3,10
 a_types = {{}, {len=0, points={5,10,15}, spr={10,11}}}
 point_tik = 8
 alien = {}
-a_shot_size,a_shot_speed,a_shot_col = 6,3,7
 a_lowest = {}
 a_score = {}
 -- bonus ship
@@ -529,23 +529,23 @@ function detect_alien_hit()
   end
 end
 function detect_shot_ground_hit()
-  foreach(ashots, function(a)
-    if (base.x <= a.x+1 and a.x <= base.x+base.w) then
-      if (a.y+a_shot_size-1 >= base.y) del(ashots, a) -- printh("shot ground1")
+  foreach(ashots, function(as)
+    if (base.x <= as.x+1 and as.x <= base.x+base.w) then
+      if (as.y+as.size-1 >= base.y) del(ashots, as) -- printh("shot ground1")
     else
-      if (a.y+a_shot_size-1 >= 128) del(ashots, a) -- printh("shot ground2")
+      if (as.y+as.size-1 >= 128) del(ashots, as) -- printh("shot ground2")
     end
   end)
 end
 function detect_shot_shot_hit()
   if (not pshot.vis) return
   foreach(ashots, function(as)
-    -- printh("as.x: "..as.x..", as.y: "..as.y..", x: "..x..", a_shot_size: ".. a_shot_size)
+    -- printh("as.x: "..as.x..", as.y: "..as.y..", x: "..x..", as.size: ".. as.size)
     -- printh(" s.x: "..pshot.x..",  s.y: "..pshot.y..", s.len: "..pshot.len)
-    -- printh("as.y+a_shot_size: "..as.y+a_shot_size..", s.y+s.len: "..pshot.y+pshot.len)
+    -- printh("as.y+as.size: "..as.y+as.size..", s.y+s.len: "..pshot.y+pshot.len)
     if (as.x == pshot.x or as.x+1 == pshot.x) then
-      if ((as.y+a_shot_size >= pshot.y and as.y+a_shot_size <= pshot.y+pshot.len)
-          or (as.y >= pshot.y and as.y+a_shot_size <= pshot.y)) then
+      if ((as.y+as.size >= pshot.y and as.y+as.size <= pshot.y+pshot.len)
+          or (as.y >= pshot.y and as.y+as.size <= pshot.y)) then
         -- printh("killshot!")
         del(ashots, as)
         pshot.vis = false
@@ -558,7 +558,7 @@ function detect_shot_tank_hit()
     if ((as.x >= player.x and as.x <= player.x+7) or
         (as.x+1 >= player.x and as.x+1 <= player.x+7))
     then
-      if ((as.y+a_shot_size >= player.y+3 and as.y+a_shot_size <= player.y+8)
+      if ((as.y+as.size >= player.y+3 and as.y+as.size <= player.y+8)
           or (as.y >= player.y+3 and as.y <= player.y+8)) then
         del(ashots, as)
         if (#tanks.extra_tank == 0) then
@@ -603,7 +603,7 @@ function draw_shot3()
     line(as.x,0,as.x,128,14)
     line(as.x+1,0,as.x+1,128,15)
     line(0,as.y,128,as.y,8)
-    line(0,as.y+a_shot_size,128,as.y+a_shot_size,10)
+    line(0,as.y+as.size,128,as.y+as.size,10)
   end)
 end
 
