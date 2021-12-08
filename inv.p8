@@ -194,22 +194,132 @@ ascore_class = {
     return o
 end}
 
+default_atime,default_alen = 10,2
+alien = {}
+a_lowest = {}
+a_class = {
+  as=1, atime=default_atime, alen=default_alen,
+  ax=0, ay=0,
+  axmin=0, axmax=0, aymax=0, aymin=0,
+  astate="right", adown=0, adowni=2, adown_len=3,
+  a_types={{}, {len=0, points={5,10,15}, spr={10,11}}},
+  setup=function()
+    -- init_alien
+    for row=0,4 do
+      for col=0,6 do
+        -- local a_2 = {len=0, points={5,10,15}, spr={10,11}}
+        local a_2 = a_class.a_types[2]
+        add(alien, a_class:new{spr=a_2.spr,points=a_2.points, x=col*14,y=row*11,col=col_free})
+      end
+    end
+    a_class.update_boundary()
+  end,
+  draw=function()
+    -- draw_alien
+    if (debug) rect(a_class.axmin+a_class.ax,a_class.aymin+a_class.ay,a_class.axmax+a_class.ax,a_class.aymax+a_class.ay, 7)
+    if (debug) foreach(alien, function(a) rect(a.x+a_class.ax,a.y+a_class.ay,a.x+a_class.ax+7,a.y+a_class.ay+7, a.col) end)
+    if (debug) foreach(a_lowest, function(a) rect(a.x+a_class.ax,a.y+a_class.ay,a.x+a_class.ax+7,a.y+a_class.ay+7, 9) end)
+    foreach(alien, function(a) a:draw() end)
+  end,
+  update_boundary=function()
+    -- init_a_boundary
+    if (#alien == 0) then
+      a_class.axmin,a_class.axmax,a_class.aymax,a_class.aymin = 0,0,0,0
+    else
+      a_class.axmin,a_class.aymin,a_class.axmax,a_class.aymax = alien[1].x,alien[1].y,alien[1].x+7,alien[1].y+7
+      for am in all(alien) do
+        local xmin,ymin,xmax,ymax=am.x,am.y,am.x+7,am.y+7
+        if (xmin < a_class.axmin) a_class.axmin = xmin
+        if (ymin < a_class.aymin) a_class.aymin = ymin
+        if (xmax > a_class.axmax) a_class.axmax = xmax
+        if (ymax > a_class.aymax) a_class.aymax = ymax
+      end
+    end
+  end,
+  update_lowest=function()
+    -- init_a_lowest
+    local column={}
+    a_lowest={}
+    for a in all(alien) do
+      if (column[a.x] == nil or column[a.x].y < a.y) column[a.x] = a
+    end
+    for _,v in pairs(column) do
+      add(a_lowest, v)
+    end
+  end,
+  update_speed=function()
+    -- update_aline_speed
+    if (15 > #alien and #alien > 5) a_class.atime = 5
+    if (5 >= #alien and #alien > 3) a_class.atime = 4
+    if (3 == #alien) a_class.atime,a_class.alen = 3,3
+    if (2 == #alien) a_class.atime,a_class.alen = 2,4
+    if (1 == #alien) a_class.atime,a_class.alen = 1,4
+    if (0 == #alien) a_class.atime,a_class.alen = default_atime,default_alen
+  end,
+  update_alien=function()
+    -- update_alien
+    if (time % a_class.atime == 0) then
+      if (a_class.as == 1) a_class.as = 2 else a_class.as = 1
+      if (a_class.astate == "right" and a_class.adown == 0) then
+        if (a_class.axmax+a_class.ax+a_class.alen > 128) then
+          a_class.astate,a_class.adown = "left",a_class.adowni
+        else
+          a_class.ax += a_class.alen
+        end
+      elseif (a_class.astate == "left" and a_class.adown == 0) then
+        if (a_class.axmin+a_class.ax-a_class.alen+1 < 0) then
+          a_class.astate,a_class.adown = "right",a_class.adowni
+        else
+          a_class.ax -= a_class.alen
+        end
+      end
+      if (a_class.adown > 0) then
+        a_class.ay += a_class.adown_len
+        a_class.adown-= 1
+      end
+    end
+  end,
+  update_generate_shot=function()
+    -- update_generate_a_shot
+    if (#a_lowest == 0) return
+    if (rnd(1) > 0.05) return
+    local k = flr(rnd(#a_lowest)+1)
+    local v = a_lowest[k]
+    ashot_class.add{x=v.x+a_class.ax+3, y=v.y+a_class.ay+3}
+  end,
+  new=function(self, o)
+    -- x, y, col, len, spr{}, points{}
+    o = o or {}
+    o.draw=function(self) 
+      -- print(self.t, self.x, self.y, ascore_class.color)
+      -- foreach(alien, function(a) spr(a.spr[as],a.x+ax,a.y+ay) end)
+      -- spr(self.sprspr[a_class.as], self.x+a_class.ax, self.x+a_class.ay)
+      spr(self.spr[a_class.as], self.x+a_class.ax, self.y+a_class.ay)
+      --spr(1, self.x+a_class.ax, self.x+a_class.ay)
+      -- printh("draw, self.spr[a_class.as]: "..self.spr[a_class.as]..", self.x+a_class.ax: "..self.x+a_class.ax..", self.x+a_class.ay: "..self.x+a_class.ay)
+      -- spr(10, a_class.ax, a_class.ay, 1, 1)
+    end
+    o.update=function(self)
+      -- if (self.tik <= 0) del(ascore_class.arr, self)
+      -- self.tik -= 1    
+    end
+    setmetatable(o, self)
+    self.__index = self
+    return o
+  end}
 -- player
 player = sprite_class:new({spr=1, x=mid_x, y=base.y-8})
 -- shot: length, color, speed
 broken_speed = 1
 -- alien_step
-default_atime,default_alen = 10,2
-as,atime,alen = 1,default_atime,default_alen
-ax,ay = 0,0
-axmin,axmax,aymax,aymin = 0,0,0,0
-astate,adown,adowni,adown_len = "right",0,2,3
+-- default_atime,default_alen = 10,2
+-- as,atime,alen = 1,default_atime,default_alen
+-- ax,ay = 0,0
+-- axmin,axmax,aymax,aymin = 0,0,0,0
+-- astate,adown,adowni,adown_len = "right",0,2,3
 col_free,col_touch = 3,10
-a_types = {{}, {len=0, points={5,10,15}, spr={10,11}}}
+-- a_types = {{}, {len=0, points={5,10,15}, spr={10,11}}}
 point_tik = 8
-alien = {}
-a_lowest = {}
-a_score = {}
 -- bonus ship
 bship = {x=0, y=0, vis=true}
 --Score
@@ -219,7 +329,7 @@ state,state_k,state_b="fight","",""
 --state,state_t="test",6
 -- debug
 debug,debug_shot=false,false
---debug,debug_shot=true,false
+-- debug,debug_shot=true,false
 
 function _init()
   time = 0
@@ -228,45 +338,56 @@ function _init()
   if (state == "test") then
     init_test(state_t)
   else
-    init_alien()
-    init_a_boundary()
-    init_a_lowest()
+    -- init_alien()
+    a_class.setup()
+    -- init_a_boundary()
+    a_class.update_boundary()
+    -- init_a_lowest()
+    a_class.update_lowest()
     -- init_extra_tank()
   end
 end
 function init_test(t)
-  local a_2 = a_types[2]
+  local a_2 = a_class.a_types[2]
   if (t == 1) then
-    ax,ay = player.x,player.y-30
+    a_class.ax,a_class.ay = player.x,player.y-30
     add(alien, {spr={10,11}, points=a_2.points, x=0, y=0, col=col_free})
-    init_a_boundary()
-    init_a_lowest()
+    -- init_a_boundary()
+    a_class.update_boundary()
+    -- init_a_lowest()
+    a_class.update_lowest()
     local v = a_lowest[1]
-    ashot_class.add{x=v.x+ax+3, y=v.y+ay+3} -- alien shot
+    ashot_class.add{x=v.x+a_class.ax+3, y=v.y+a_class.ay+3} -- alien shot
     pshot.vis,pshot.x,pshot.y = true,x+3,y -- tank shoot
   elseif (t == 2) then
-    ax,ay = player.x,player.y-30
+    a_class.ax,a_class.ay = player.x,player.y-30
     add(alien, {spr={10,11}, points=a_2.points, x=-4, y=0, col=col_free})
-    init_a_boundary()
-    init_a_lowest()
+    -- init_a_boundary()
+    a_class.update_boundary()
+    -- init_a_lowest()
+    a_class.update_lowest()
     local v = a_lowest[1]
     pshot.vis,pshot.x,pshot.y = true,x+3,y -- tank shoot
-    -- ashot_class.add{x=v.x+ax+3, y=v.y+ay+3} -- alien shot
+    -- ashot_class.add{x=v.x+a_class.ax+3, y=v.y+a_class.ay+3} -- alien shot
   elseif (t == 3) then
-    ax,ay = player.x,player.y-30
+    a_class.ax,a_class.ay = player.x,player.y-30
     add(alien, {spr={10,11}, points=a_2.points, x=4, y=0, col=col_free})
-    init_a_boundary()
-    init_a_lowest()
+    -- init_a_boundary()
+    a_class.update_boundary()
+    -- init_a_lowest()
+    a_class.update_lowest()
     local v = a_lowest[1]
     pshot.vis,pshot.x,pshot.y = true,x+3,y -- tank shoot
-    -- ashot_class.add{x=v.x+ax+3, y=v.y+ay+3} -- alien shot
+    -- ashot_class.add{x=v.x+a_class.ax+3, y=v.y+a_class.ay+3} -- alien shot
   elseif (t == 4) then
-    ax,ay = player.x,player.y-30
+    a_class.ax,a_class.ay = player.x,player.y-30
     add(alien, {spr={10,11}, points=a_2.points, x=0, y=0, col=col_free})
-    init_a_boundary()
-    init_a_lowest()
+    -- init_a_boundary()
+    a_class.update_boundary()
+    -- init_a_lowest()
+    a_class.update_lowest()
     local v = a_lowest[1]
-    ashot_class.add{x=v.x+ax+3, y=v.y+ay+3} -- alien shot
+    ashot_class.add{x=v.x+a_class.ax+3, y=v.y+a_class.ay+3} -- alien shot
     -- pshot.vis,pshot.x,pshot.y = true,x+3,y -- tank shoot
   elseif (t == 5) then
     for i=0,9 do
@@ -275,45 +396,48 @@ function init_test(t)
   elseif (t == 6) then
     bship = {x=x, y=0, vis=true}
     pshot.vis,pshot.x,pshot.y = true,x+3,y -- tank shoot
-    -- init_alien()
-    -- init_a_boundary()
-    -- init_a_lowest()
+    --   init_alien()
+    -- a_class.setup()
+    --   init_a_boundary()
+    -- a_class.update_boundary()
+    --   init_a_lowest()
+    -- a_class.update_lowest()
     -- init_extra_tank()
   end
 end
-function init_alien()
-  for row=0,4 do
-    for col=0,6 do
-      local a_2 = a_types[2]
-      add(alien, {spr=a_2.spr,points=a_2.points, x=col*14,y=row*11,col=col_free})
-    end
-  end
-end
-function init_a_boundary()
-  if (#alien == 0) then
-    axmin,axmax,aymax,aymin = 0,0,0,0
-  else
-    axmin,aymin,axmax,aymax = alien[1].x,alien[1].y,alien[1].x+7,alien[1].y+7
-    for am in all(alien) do
-      local xmin,ymin,xmax,ymax=am.x,am.y,am.x+7,am.y+7
-      if (xmin < axmin) axmin = xmin
-      if (ymin < aymin) aymin = ymin
-      if (xmax > axmax) axmax = xmax
-      if (ymax > aymax) aymax = ymax
-    end
-  end
-end
-function init_a_lowest()
-  local column = {}
-  a_lowest = {}
-  if (#alien == 0) return
-  for a in all(alien) do
-    if (column[a.x] == nil or column[a.x].y < a.y) column[a.x] = a
-  end
-  for _,v in pairs(column) do
-    add(a_lowest, v)
-  end
-end
+-- function init_alien()
+--   for row=0,4 do
+--     for col=0,6 do
+--       local a_2 = a_types[2]
+--       add(alien, {spr=a_2.spr,points=a_2.points, x=col*14,y=row*11,col=col_free})
+--     end
+--   end
+-- end
+-- function init_a_boundary()
+--   if (#alien == 0) then
+--     axmin,axmax,aymax,aymin = 0,0,0,0
+--   else
+--     axmin,aymin,axmax,aymax = alien[1].x,alien[1].y,alien[1].x+7,alien[1].y+7
+--     for am in all(alien) do
+--       local xmin,ymin,xmax,ymax=am.x,am.y,am.x+7,am.y+7
+--       if (xmin < axmin) axmin = xmin
+--       if (ymin < aymin) aymin = ymin
+--       if (xmax > axmax) axmax = xmax
+--       if (ymax > aymax) aymax = ymax
+--     end
+--   end
+-- end
+-- function init_a_lowest()
+--   local column = {}
+--   a_lowest = {}
+--   if (#alien == 0) return
+--   for a in all(alien) do
+--     if (column[a.x] == nil or column[a.x].y < a.y) column[a.x] = a
+--   end
+--   for _,v in pairs(column) do
+--     add(a_lowest, v)
+--   end
+-- end
 
 function _update()
   time += 1
@@ -351,13 +475,16 @@ function _update()
     update_detect_fight_keys()
     pshot:update()
     ashot_class.update()
-    update_aline_speed()
-    update_alien()
+    -- update_aline_speed()
+    a_class.update_speed()
+    -- update_alien()
+    a_class.update_alien()
     detect_shot_ground_hit()
     detect_shot_shot_hit()
     detect_shot_tank_hit()
     detect_alien_hit()
-    update_generate_a_shot()
+    -- update_generate_a_shot()
+    a_class.update_generate_shot()
     ascore_class.update()
   elseif (state=="killyou") then
     pshot:update()
@@ -406,7 +533,8 @@ function _draw()
   end
 
   ashot_class.draw()
-  draw_alien()
+  a_class.draw()
+  -- draw_alien()
   ascore_class.draw()
   draw_score()
 end
@@ -419,12 +547,12 @@ function draw_bonus_ship()
     if (i < 16) pset(bship.x+((time/4)%4)+(i*4), bship.y+5, 0)
   end
 end
-function draw_alien()
-  if (debug) rect(axmin+ax,aymin+ay,axmax+ax,aymax+ay, 7)
-  if (debug) foreach(alien, function(a) rect(a.x+ax,a.y+ay,a.x+ax+7,a.y+ay+7, a.col) end)
-  if (debug) foreach(a_lowest, function(a) rect(a.x+ax,a.y+ay,a.x+ax+7,a.y+ay+7, 9) end)
-  foreach(alien, function(a) spr(a.spr[as],a.x+ax,a.y+ay) end)
-end
+-- function draw_alien()
+--   if (debug) rect(axmin+ax,aymin+ay,axmax+ax,aymax+ay, 7)
+--   if (debug) foreach(alien, function(a) rect(a.x+ax,a.y+ay,a.x+ax+7,a.y+ay+7, a.col) end)
+--   if (debug) foreach(a_lowest, function(a) rect(a.x+ax,a.y+ay,a.x+ax+7,a.y+ay+7, 9) end)
+--   foreach(alien, function(a) spr(a.spr[as],a.x+ax,a.y+ay) end)
+-- end
 function fill_num(n,w)
   local str_n = tostr(n)
   for i=1,w-(#str_n) do
@@ -436,45 +564,45 @@ function draw_score()
   print("score "..fill_num(score, score_width).. "      highscore "..fill_num(highscore, score_width),0,128-5,score_col)
   print("",0,0)
 end
-function update_aline_speed()
-  if (15 > #alien and #alien > 5) atime = 5
-  if (5 >= #alien and #alien > 3) atime = 4
-  if (3 == #alien) atime,alen = 3,3
-  if (2 == #alien) atime,alen = 2,4
-  if (1 == #alien) atime,alen = 1,4
-  if (0 == #alien) atime,alen = default_atime,default_alen
-end
-function update_alien()
-  if (time % atime == 0) then
-    if (as == 1) as = 2 else as = 1
-    if (astate == "right" and adown == 0) then
-      if (axmax+ax+alen > 128) then
-        astate,adown = "left",adowni
-      else
-        ax += alen
-      end
-    elseif (astate == "left" and adown == 0) then
-      if (axmin+ax-alen+1 < 0) then
-        astate,adown = "right",adowni
-      else
-        ax -= alen
-      end
-    end
-    if (adown > 0) then
-      ay += adown_len
-      adown-= 1
-    end
-  end
-end
-function update_generate_a_shot()
-  if (#a_lowest == 0) return
-  if (rnd(1) > 0.05) return
-  local k = flr(rnd(#a_lowest)+1)
-  local v = a_lowest[k]
-  ashot_class.add{x=v.x+ax+3, y=v.y+ay+3}
-  -- draw_shot()
-  -- state="stop"
-end
+-- function update_aline_speed()
+--   if (15 > #alien and #alien > 5) atime = 5
+--   if (5 >= #alien and #alien > 3) atime = 4
+--   if (3 == #alien) atime,alen = 3,3
+--   if (2 == #alien) atime,alen = 2,4
+--   if (1 == #alien) atime,alen = 1,4
+--   if (0 == #alien) atime,alen = default_atime,default_alen
+-- end
+-- function update_alien()
+--   if (time % atime == 0) then
+--     if (as == 1) as = 2 else as = 1
+--     if (astate == "right" and adown == 0) then
+--       if (axmax+ax+alen > 128) then
+--         astate,adown = "left",adowni
+--       else
+--         ax += alen
+--       end
+--     elseif (astate == "left" and adown == 0) then
+--       if (axmin+ax-alen+1 < 0) then
+--         astate,adown = "right",adowni
+--       else
+--         ax -= alen
+--       end
+--     end
+--     if (adown > 0) then
+--       ay += adown_len
+--       adown-= 1
+--     end
+--   end
+-- end
+-- function update_generate_a_shot()
+--   if (#a_lowest == 0) return
+--   if (rnd(1) > 0.05) return
+--   local k = flr(rnd(#a_lowest)+1)
+--   local v = a_lowest[k]
+--   ashot_class.add{x=v.x+ax+3, y=v.y+ay+3}
+--   -- draw_shot()
+--   -- state="stop"
+-- end
 function calc_points(points, sx, ax)
   local zones = {}
   for i = 1,#points*2 do
@@ -490,82 +618,84 @@ function detect_alien_hit()
   local does_touch = false
   if (pshot.vis == false) return
   for a in all(alien) do
-    if ((ax+a.x <= pshot.x and pshot.x < ax+a.x+8)
-        and ((ay+a.y <= pshot.y and pshot.y <= ay+a.y+8)
-         or  (ay+a.y <= pshot.y+pshot.len and pshot.y+pshot.len <= ay+a.y+8)))
+    if ((a_class.ax+a.x <= pshot.x and pshot.x < a_class.ax+a.x+8)
+        and ((a_class.ay+a.y <= pshot.y and pshot.y <= a_class.ay+a.y+8)
+         or  (a_class.ay+a.y <= pshot.y+pshot.len and pshot.y+pshot.len <= a_class.ay+a.y+8)))
     then
-       does_touch = true
-       local points = a.points
-       local zones = {}
-       for i = 1,#points*2 do
-         if (i <= #points) then add(zones, points[i])
-         else add(zones, points[#points-(i-#points)]) end
-       end
-       local zone = flr(((pshot.x - (ax+a.x)) / 8) * #zones) + 1
-       -- printh("zones: "..tostring(zones))
-       local point = zones[zone]
-       local i = (ax+a.x+(8/2)-((#tostr(point)*4)/2)) + 1
-       local j = ay+a.y
-       if (astate == "right") j += 1
-       ascore_class.add{x=i, y=j, t=tostr(point), tik=point_tik}
-       -- printh("point: "..tostr(point)..", i: "..i..", j: "..j)
-       score += point
-       if (highscore < score) then
-         highscore = score
-         dset(0, highscore)
-       end
-       if (not debug) then
-         del(alien, a)
-         pshot.vis = false
-       end
-       if (debug) a.col = col_touch
-       if (#alien == 0) state="mid"
-       init_a_lowest()
-       init_a_boundary()
-       if (not debug) return
+      does_touch = true
+      local points = a.points
+      local zones = {}
+      for i = 1,#points*2 do
+        if (i <= #points) then add(zones, points[i])
+        else add(zones, points[#points-(i-#points)]) end
+      end
+      local zone = flr(((pshot.x - (a_class.ax+a.x)) / 8) * #zones) + 1
+      -- printh("zones: "..tostring(zones))
+      local point = zones[zone]
+      local i = (a_class.ax+a.x+(8/2)-((#tostr(point)*4)/2)) + 1
+      local j = a_class.ay+a.y
+      if (astate == "right") j += 1
+      ascore_class.add{x=i, y=j, t=tostr(point), tik=point_tik}
+      -- printh("point: "..tostr(point)..", i: "..i..", j: "..j)
+      score += point
+      if (highscore < score) then
+        highscore = score
+        dset(0, highscore)
+      end
+      if (not debug) then
+        del(alien, a)
+        pshot.vis = false
+      end
+      if (debug) a.col = col_touch
+      if (#alien == 0) state="mid"
+      -- init_a_lowest()
+      a_class.update_lowest()
+      --  init_a_boundary()
+      a_class.update_boundary()
+      if (not debug) return
     elseif (debug) then
       a.col = col_free
     end
   end
 end
 function detect_shot_ground_hit()
-  foreach(ashots, function(as)
-    if (base.x <= as.x+1 and as.x <= base.x+base.w) then
-      if (as.y+as.size-1 >= base.y) del(ashots, as) -- printh("shot ground1")
+  foreach(ashots, function(a)
+    if (base.x <= a.x+1 and a.x <= base.x+base.w) then
+      if (a.y+a.size-1 >= base.y) del(ashots, a) -- printh("shot ground1")
     else
-      if (as.y+as.size-1 >= 128) del(ashots, as) -- printh("shot ground2")
+      if (a.y+a.size-1 >= 128) del(ashots, a) -- printh("shot ground2")
     end
   end)
 end
 function detect_shot_shot_hit()
   if (not pshot.vis) return
-  foreach(ashots, function(as)
-    -- printh("as.x: "..as.x..", as.y: "..as.y..", x: "..x..", as.size: ".. as.size)
+  foreach(ashots, function(a)
+    -- printh("a.x: "..a.x..", a.y: "..a.y..", x: "..x..", a.size: ".. a.size)
     -- printh(" s.x: "..pshot.x..",  s.y: "..pshot.y..", s.len: "..pshot.len)
-    -- printh("as.y+as.size: "..as.y+as.size..", s.y+s.len: "..pshot.y+pshot.len)
-    if (as.x == pshot.x or as.x+1 == pshot.x) then
-      if ((as.y+as.size >= pshot.y and as.y+as.size <= pshot.y+pshot.len)
-          or (as.y >= pshot.y and as.y+as.size <= pshot.y)) then
+    -- printh("a.y+a.size: "..a.y+a.size..", s.y+s.len: "..pshot.y+pshot.len)
+    if (a.x == pshot.x or a.x+1 == pshot.x) then
+      if ((a.y+a.size >= pshot.y and a.y+a.size <= pshot.y+pshot.len)
+          or (a.y >= pshot.y and a.y+a.size <= pshot.y)) then
         -- printh("killshot!")
-        del(ashots, as)
+        del(ashots, a)
         pshot.vis = false
       end
     end
   end)
 end
 function detect_shot_tank_hit()
-  foreach(ashots, function(as)
-    if ((as.x >= player.x and as.x <= player.x+7) or
-        (as.x+1 >= player.x and as.x+1 <= player.x+7))
+  foreach(ashots, function(a)
+    if ((a.x >= player.x and a.x <= player.x+7) or
+        (a.x+1 >= player.x and a.x+1 <= player.x+7))
     then
-      if ((as.y+as.size >= player.y+3 and as.y+as.size <= player.y+8)
-          or (as.y >= player.y+3 and as.y <= player.y+8)) then
-        del(ashots, as)
+      if ((a.y+a.size >= player.y+3 and a.y+a.size <= player.y+8)
+          or (a.y >= player.y+3 and a.y <= player.y+8)) then
+        del(ashots, a)
         if (#tanks.extra_tank == 0) then
           state = "gameover"
         else
           state,state_k="killyou","to_mid"
-          local p = as.x-player.x
+          local p = a.x-player.x
           tanks.moving = sprite_class:new{x=player.x, y=player.y, spr=3}
           if (2 <= p and p < 4) then
             tanks.moving.spr = 2
@@ -599,11 +729,11 @@ function draw_shot2()
   end
 end
 function draw_shot3()
-  foreach(ashots, function(as)
-    line(as.x,0,as.x,128,14)
-    line(as.x+1,0,as.x+1,128,15)
-    line(0,as.y,128,as.y,8)
-    line(0,as.y+as.size,128,as.y+as.size,10)
+  foreach(ashots, function(a)
+    line(a.x,0,a.x,128,14)
+    line(a.x+1,0,a.x+1,128,15)
+    line(0,a.y,128,a.y,8)
+    line(0,a.y+a.size,128,a.y+a.size,10)
   end)
 end
 
