@@ -2,7 +2,7 @@ pico-8 cartridge // http://www.pico-8.com
 version 33
 __lua__
 
-test_proc = 3
+test_proc = 5
 
 function alt_init()
   local a_2 = a_class.a_types[2]
