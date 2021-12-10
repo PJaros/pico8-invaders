@@ -309,7 +309,6 @@ bship = {x=0, y=0, vis=true}
 score,highscore,score_width = 0,0,5
 -- game_state
 state,state_k,state_b="fight","",""
--- state,state_t="test",1
 -- debug
 debug,debug_shot=false,false
 -- debug,debug_shot=true,false
@@ -318,89 +317,23 @@ function _init()
   time = 0
   cartdata("pi_invaders_1")
   highscore = dget(0)
-  if (state == "test") then
-    init_test(state_t)
+  if (alt_init ~= nil) then
+    alt_init()
   else
     a_class.setup()
     a_class.update_boundary()
     a_class.update_lowest()
   end
 end
-function init_test(t)
-  local a_2 = a_class.a_types[2]
-  if (t == 1) then
-    a_class.ax,a_class.ay = player.x,player.y-30
-    add(alien, a_class:new{spr={10,11}, points=a_2.points, x=0, y=0, col=col_free})
-    a_class.update_boundary()
-    a_class.update_lowest()
-    local v = a_lowest[1]
-    ashot_class.add{x=v.x+a_class.ax+3, y=v.y+a_class.ay+3} -- alien shot
-    pshot.vis,pshot.x,pshot.y = true,player.x+3,player.y -- tank shoot
-  elseif (t == 2) then
-    a_class.ax,a_class.ay = player.x,player.y-30
-    add(alien, a_class:new{spr={10,11}, points=a_2.points, x=-4, y=0, col=col_free})
-    a_class.update_boundary()
-    a_class.update_lowest()
-    local v = a_lowest[1]
-    pshot.vis,pshot.x,pshot.y = true,x+3,y -- tank shoot
-  elseif (t == 3) then
-    a_class.ax,a_class.ay = player.x,player.y-30
-    add(alien, a_class:new{spr={10,11}, points=a_2.points, x=4, y=0, col=col_free})
-    a_class.update_boundary()
-    a_class.update_lowest()
-    local v = a_lowest[1]
-    pshot.vis,pshot.x,pshot.y = true,x+3,y -- tank shoot
-  elseif (t == 4) then
-    a_class.ax,a_class.ay = player.x,player.y-30
-    add(alien, a_class:new{spr={10,11}, points=a_2.points, x=0, y=0, col=col_free})
-    a_class.update_boundary()
-    a_class.update_lowest()
-    local v = a_lowest[1]
-    ashot_class.add{x=v.x+a_class.ax+3, y=v.y+a_class.ay+3} -- alien shot
-  elseif (t == 5) then
-    for i=0,9 do
-      printh("i: "..tostr(i)..", points: "..tostr(calc_points({5, 10, 15}, i, 1)))
-    end
-  elseif (t == 6) then
-    bship = {x=x, y=0, vis=true}
-    pshot.vis,pshot.x,pshot.y = true,x+3,y -- tank shoot
-    -- a_class.setup()
-    -- a_class.update_boundary()
-    -- a_class.update_lowest()
-  end
-end
 
 function _update()
   time += 1
+  if (alt_update ~= nil) then
+    alt_update(state, time)
+    return
+  end
 
   if (state== "stop") then
-  elseif (state=="test") then
-    if (state_t == 1 and time < 4) then
-      pshot:update()
-      ashot_class.update()
-      detect_shot_shot_hit()
-    elseif (state_t == 2 and time < 6) then
-      pshot:update()
-      ashot_class.update()
-      detect_shot_shot_hit()
-      detect_shot_tank_hit()
-      detect_alien_hit()
-    elseif ((state_t >= 2 and state_t <= 3) and time < 6) then
-      pshot:update()
-      ashot_class.update()
-      detect_shot_shot_hit()
-      detect_shot_tank_hit()
-      detect_alien_hit()
-    elseif ((state_t >= 4 and state_t <= 5) and time < 8) then
-      pshot:update()
-      ashot_class.update()
-      detect_shot_shot_hit()
-      detect_shot_tank_hit()
-      detect_alien_hit()
-    elseif (state_t == 6) then
-      pshot:update()
-      detect_bonus_hit()
-    end
   elseif (state=="fight") then
     update_detect_fight_keys()
     pshot:update()
