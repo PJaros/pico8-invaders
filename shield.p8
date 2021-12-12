@@ -33,49 +33,55 @@ function get(x,y)
 end
 
 function alt_init() 
-  local x,y = base.x,base.y+base.h-30  -- gap to base 30
-  local n,top,w = 0,y-15+4,20  -- height = 15
+  local height = 15 -- height = 16 pixels
+  local w = 20      -- width = 21 pixels
   local mid = w/2
   local notch = 0
-  local buldge = 0
-  while n <= w do
-    for iy=buldge,y-top do
-      set(n,15-iy,7)
-    end
-    n += 1
-    if (n <= 4) top -= 1   -- corner = 4 steps
-    if (n > w-4) top += 1
-    local d_mid = (abs(n - mid))
+  for n=0,w do
+    local top = 0
+    if (n <= 3)   top=4-n   -- corner = 3 steps
+    if (n >= w-3) top=4-(w-n)
+    local d_mid = abs(n - mid)
+    local buldge = 0
     if (d_mid == 3) then buldge=3
     elseif (d_mid <= 2) then buldge=4 
-    else buldge=0 
+    end
+    -- if (n == mid) then notch=3 else notch=0 end
+    for y=top,height+notch-buldge do
+      set(n,y,7)
     end
   end
+  -- cstore()
 end
 
 function add_draw()
-  spr(16,base.x, base.y-30,21/8,17/8)
+  -- gap = 15
+  spr(16,base.x,base.y-15-16,21/8,16/8)
+  -- spr(16,0,0,21/8,17/8)
 end
 
+-- function add_draw_proto()
 function add_draw_proto()
   -- draw with line prototype
-  local x,y = base.x,base.y+base.h-30  -- gap to base 30
-  local n,top,w = 0,y-15+4,20  -- height = 15
+  local height = 15 -- height = 16 pixels
+  local w = 20      -- width  = 21 pixels
   local mid = w/2
   local notch = 0
-  local buldge = 0
-  while n <= w do
-    line(x+n, y+notch-buldge, x+n, top, 3)
-    n += 1
-    if (n <= 3) top -= 1   -- corner = 3 steps
-    if (n > w-3) top += 1
-    local d_mid = (abs(n - mid))
+  for n=0,w do
+    local top = 0
+    if (n <= 3)   top=4-n   -- corner = 3 steps
+    if (n >= w-3) top=4-(w-n)
+    local d_mid = abs(n - mid)
+    local buldge = 0
     if (d_mid == 3) then buldge=3
     elseif (d_mid <= 2) then buldge=4 
-    else buldge=0 
     end
     -- if (n == mid) then notch=3 else notch=0 end
+    local gap = 15
+    line(base.x+n, base.y-gap-height-1+top, base.x+n, base.y-gap-1+notch-buldge, 3)
+    -- line(n, top, n, height+notch-buldge, 3)
   end
+  -- add_draw_spr()
 end
 
 #include inv.p8
