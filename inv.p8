@@ -324,6 +324,7 @@ function _init()
     a_class.update_boundary()
     a_class.update_lowest()
   end
+  if (add_init ~= nil) add_init()
 end
 
 function _update()
@@ -395,6 +396,7 @@ function _draw()
   a_class.draw()
   ascore_class.draw()
   draw_score()
+  if (add_draw ~= nil) add_draw()
 end
 function draw_bonus_ship()
   if (not bship.vis) return
