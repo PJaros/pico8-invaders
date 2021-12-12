@@ -2,23 +2,45 @@ pico-8 cartridge // http://www.pico-8.com
 version 33
 __lua__
 
-shield = {}  
-function alt_init()
+function set(x,y,c)
+  local row=64
+  local start=8*row -- zweite Sprite-Reihe
+  local x_d=x/2
+  local x_r=x%2
+  local pos = start+x_d+(y*row)
+  local val = peek(pos)
+  if x_r == 1 then 
+    local m_val = band(val,0x0f)
+    poke(pos, bor((c << 4), m_val))
+  else
+    local m_val = band(val,0xf0)
+    poke(pos, bor(c, m_val))
+  end
+end
+
+function get(x,y)
+  local row=64
+  local start=8*row -- zweite Sprite-Reihe
+  local x_d=x/2
+  local x_r=x%2
+  local pos = start+x_d+(y*row)
+  local val = peek(pos)
+  if x_r == 1 then 
+    return band(val,0x0f)
+  else
+    return band(val,0xf0) >> 4
+  end
+end
+
+function alt_init() 
   local x,y = base.x,base.y+base.h-30  -- gap to base 30
   local n,top,w = 0,y-15+4,20  -- height = 15
   local mid = w/2
   local notch = 0
   local buldge = 0
   while n <= w do
-    column = {}
-    -- line(x+n, y+notch-buldge, x+n, top, 3)
-    -- pixel_line(x+n, y+notch-buldge, top)
-    -- function pixel_line(x,y,my)
-    --   for iy=my,y do pset(x,iy,7) end
-    -- end
-    for iy=buldge,y-top do 
-      column[iy] = true
-      -- pset(x,iy,7)
+    for iy=buldge,y-top do
+      set(n,15-iy,7)
     end
     n += 1
     if (n <= 4) top -= 1   -- corner = 4 steps
@@ -28,32 +50,15 @@ function alt_init()
     elseif (d_mid <= 2) then buldge=4 
     else buldge=0 
     end
-    -- if (n == mid) then notch=3 else notch=0 end
-    shield[n] = column
   end
-end
-
-function add_init()
 end
 
 function add_draw()
-  cursor(0, 0)
-  print(tostring(shield))
-  for x=0,21 do
-    for y=0,15 do
-      local column = shield[x]
-      if (column ~= nil and column[y] ~= nil) pset(base.x+x, base.y-30-y, 7)
-    end
-  end
+  spr(16,base.x, base.y-30,21/8,17/8)
 end
 
--- function add_draw_text()
---   cursor(0, 0)
---   print("hallo\nwelcome")
--- end
-
 function add_draw_proto()
-  -- draw with line and pixel prototype
+  -- draw with line prototype
   local x,y = base.x,base.y+base.h-30  -- gap to base 30
   local n,top,w = 0,y-15+4,20  -- height = 15
   local mid = w/2
@@ -61,7 +66,6 @@ function add_draw_proto()
   local buldge = 0
   while n <= w do
     line(x+n, y+notch-buldge, x+n, top, 3)
-    pixel_line(x+n, y+notch-buldge, top)
     n += 1
     if (n <= 3) top -= 1   -- corner = 3 steps
     if (n > w-3) top += 1
@@ -72,10 +76,6 @@ function add_draw_proto()
     end
     -- if (n == mid) then notch=3 else notch=0 end
   end
-end
-
-function pixel_line(x,y,my)
-  for iy=my,y do pset(x,iy,7) end
 end
 
 #include inv.p8
