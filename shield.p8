@@ -5,6 +5,11 @@ __lua__
 shield_class = {
   shields = {},
   row=64,
+  gap_h=10,
+  init=function()
+    shield_class.add({spridx=16,x=base.x+shield_class.gap_h,y=base.y-15-16,w=21,h=16})
+    shield_class.add({spridx=19,x=base.x+base.w-21-shield_class.gap_h,y=base.y-15-16,w=21,h=16})
+  end,
   add=function(val) 
     add(shield_class.shields, shield_class:new(val))
   end,
@@ -44,6 +49,7 @@ shield_class = {
     end
     o.draw=function(self)
       spr(self.spridx,self.x,self.y,self.w/8,self.h/8)
+      if (debug) rect(self.x, self.y,self.x+self.w-1,self.y+self.h,9)
     end
     -- create shield sprite
     local height = 15 -- height = 16 pixels
@@ -74,8 +80,7 @@ shield_class = {
 end}
 
 function add_init()
-  shield_class.add({spridx=16,x=base.x+5,y=base.y-15-16,w=21,h=16})
-  shield_class.add({spridx=19,x=base.x+base.w-21-5,y=base.y-15-16,w=21,h=16})
+  shield_class.init()
 end
 
 function add_draw()
@@ -106,7 +111,7 @@ function add_draw_proto()
 end
 
 #include inv.p8
-
+debug = true
 __gfx__
 00000000000c00000000000000000000000000000000000008000080aaaaaaaa0000000000000000e000000e0000000008000080000000000000000000000000
 00000000000c0000000000000000e0000000000a0e0000e088888888aaaaaaaa00000000000000000e0000e00e0000e088888888000000000000000000000000

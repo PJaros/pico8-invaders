@@ -459,10 +459,10 @@ function detect_alien_hit()
         highscore = score
         dset(0, highscore)
       end
-      if (not debug) then
-        del(alien, a)
-        pshot.vis = false
-      end
+      -- if (not debug) then
+      del(alien, a)
+      pshot.vis = false
+      -- end
       if (debug) a.col = col_touch
       if (#alien == 0) state="mid"
       -- init_a_lowest()
