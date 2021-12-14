@@ -297,6 +297,85 @@ a_class = {
     self.__index = self
     return o
   end}
+
+shield_class = {
+  shields = {},
+  row=64,
+  gap_h=4,
+  init=function()
+    shield_class.add({spridx=16,x=base.x+shield_class.gap_h,y=base.y-15-16,w=21,h=16})
+    shield_class.add({spridx=16,x=64-(20/2),y=base.y-15-16,w=21,h=16})
+    shield_class.add({spridx=19,x=base.x+base.w-21-shield_class.gap_h,y=base.y-15-16,w=21,h=16})
+  end,
+  add=function(val) 
+    add(shield_class.shields, shield_class:new(val))
+  end,
+  new=function(self,o)
+    -- spridx, w, h, c
+    o = o or {}
+    o.spridx = o.spridx or 16
+    o.w = o.w or 8
+    o.h = o.h or 8
+    o.c = o.c or 7
+    local r_idx = o.spridx / 16
+    local c_idx = o.spridx % 16
+    o.start = o.start or 8*shield_class.row+(c_idx*4)
+    o.set=function(self, x, y, c)
+      local x_d=x/2
+      local x_r=x%2
+      local pos = self.start+x_d+(y*shield_class.row)
+      local val = peek(pos)
+      if x_r == 1 then 
+        local m_val = band(val,0x0f)
+        poke(pos, bor((c << 4), m_val))
+      else
+        local m_val = band(val,0xf0)
+        poke(pos, bor(c, m_val))
+      end
+    end
+    o.get=function(self, x, y)
+      local x_d=x/2
+      local x_r=x%2
+      local pos = self.start+x_d+(y*row)
+      local val = peek(pos)
+      if x_r == 1 then 
+        return band(val,0x0f)
+      else
+        return band(val,0xf0) >> 4
+      end
+    end
+    o.draw=function(self)
+      spr(self.spridx,self.x,self.y,self.w/8,self.h/8)
+      if (debug) rect(self.x, self.y,self.x+self.w-1,self.y+self.h,9)
+    end
+    -- create shield sprite
+    local height = 15 -- height = 16 pixels
+    local w = 20      -- width = 21 pixels
+    local mid = w/2
+    local notch = 0
+    for n=0,w do
+      local top = 0
+      if (n <= 3)   top=4-n   -- corner = 3 steps
+      if (n >= w-3) top=4-(w-n)
+      local d_mid = abs(n - mid)
+      local buldge = 0
+      if (d_mid == 3) then buldge=3
+      elseif (d_mid <= 2) then buldge=4 
+      end
+      -- if (n == mid) then notch=3 else notch=0 end
+      for y=top,height+notch-buldge do
+        o:set(n,y,o.c)
+      end
+    end
+    -- oo stuff
+    setmetatable(o, self)
+    self.__index = self
+    return o
+  end,
+  draw=function(self)
+    foreach(shield_class.shields,function(s) s:draw() end)
+end}
+
 -- player
 player = sprite_class:new({spr=1, x=mid_x, y=base.y-8})
 -- shot: length, color, speed
@@ -324,6 +403,7 @@ function _init()
     a_class.update_boundary()
     a_class.update_lowest()
   end
+  shield_class.init()
   if (add_init ~= nil) add_init()
 end
 
@@ -395,6 +475,7 @@ function _draw()
   ashot_class.draw()
   a_class.draw()
   ascore_class.draw()
+  shield_class.draw()
   draw_score()
   if (add_draw ~= nil) add_draw()
 end
@@ -462,7 +543,7 @@ function detect_alien_hit()
       -- if (not debug) then
       del(alien, a)
       pshot.vis = false
-      -- end
+      -- endeEEE
       if (debug) a.col = col_touch
       if (#alien == 0) state="mid"
       -- init_a_lowest()
