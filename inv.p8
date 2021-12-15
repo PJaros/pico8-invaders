@@ -304,8 +304,8 @@ shield_class = {
   gap_h=4,
   init=function()
     shield_class.add({spridx=16,x=base.x+shield_class.gap_h,y=base.y-15-16,w=21,h=16})
-    shield_class.add({spridx=16,x=64-(20/2),y=base.y-15-16,w=21,h=16})
-    shield_class.add({spridx=19,x=base.x+base.w-21-shield_class.gap_h,y=base.y-15-16,w=21,h=16})
+    shield_class.add({spridx=19,x=64-(20/2),y=base.y-15-16,w=21,h=16})
+    shield_class.add({spridx=22,x=base.x+base.w-21-shield_class.gap_h,y=base.y-15-16,w=21,h=16})
   end,
   add=function(val) 
     add(shield_class.shields, shield_class:new(val))
@@ -336,9 +336,9 @@ shield_class = {
     o.get=function(self, x, y)
       local x_d=x/2
       local x_r=x%2
-      local pos = self.start+x_d+(y*row)
+      local pos = self.start+x_d+(y*shield_class.row)
       local val = peek(pos)
-      if x_r == 1 then 
+      if x_r == 0 then 
         return band(val,0x0f)
       else
         return band(val,0xf0) >> 4
@@ -443,6 +443,12 @@ function _update()
     detect_alien_hit()
     ascore_class.update()
   end
+  -- if (shield_class ~= nil and shield_class[0] ~= nil) then
+    -- shield_class.shields[0].set(eat, 0, 0)
+    -- eat += 1
+  -- end
+
+  if (add_update ~= nil) add_update(state)
 end
 function update_detect_fight_keys()
   if (btn(⬅️) and player.x>base.min) player.x-=1

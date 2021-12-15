@@ -6,6 +6,37 @@ function add_init()
 end
 
 function add_draw()
+  -- cursor(0, 0)
+  -- print("f_min: "..f_min)
+end
+
+-- f_min = 0
+function add_update(state)
+  if (pshot.vis == false) return
+  foreach(shield_class.shields, function(s) 
+    -- if (debug) rect(self.x, self.y,self.x+self.w-1,self.y+self.h,9)
+    if ((s.x <= pshot.x and pshot.x <= s.x+s.w)
+        and (s.y <= pshot.y and pshot.y <= s.y+s.h)) then
+      local found = -1
+      local s_x = pshot.x-s.x
+      for y=s.y-pshot.y-pshot.len,s.h do 
+        if (s:get(s_x, y) ~= 0) then
+          found = max(found, y)
+          f_min = found
+        end
+      end
+      if (found > -1) then
+        wipe_st = found-4
+        if (wipe_st < 0) wipe_st = 0
+        wipe_end = found
+        for y=wipe_st,wipe_end do
+          s:set(s_x, y, 0)
+          s:set(s_x+rnd({-1,0,0,0,0,1}), y, 0)
+        end
+        pshot.vis = false
+      end
+    end
+  end)
 end
 
 function add_draw_proto()
@@ -32,7 +63,7 @@ function add_draw_proto()
 end
 
 #include inv.p8
-debug = true
+-- debug = true
 __gfx__
 00000000000c00000000000000000000000000000000000008000080aaaaaaaa0000000000000000e000000e0000000008000080000000000000000000000000
 00000000000c0000000000000000e0000000000a0e0000e088888888aaaaaaaa00000000000000000e0000e00e0000e088888888000000000000000000000000
