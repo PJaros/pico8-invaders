@@ -416,33 +416,33 @@ function _update()
 
   if (state== "stop") then
   elseif (state=="fight") then
-    update_detect_fight_keys()
+    update_read_keys()
     pshot:update()
     ashot_class.update()
     a_class.update_speed()
     a_class.update_alien()
-    detect_shot_ground_hit()
-    detect_shot_shot_hit()
-    detect_shot_tank_hit()
-    detect_alien_hit()
+    update_shot_ground_hit()
+    update_shot_shot_hit()
+    update_shot_tank_hit()
+    update_alien_hit()
     a_class.update_generate_shot()
     ascore_class.update()
     update_pshot_shield_hit();
   elseif (state=="killyou") then
     pshot:update()
     ashot_class.update()
-    detect_shot_ground_hit()
-    detect_shot_shot_hit()
-    detect_alien_hit()
+    update_shot_ground_hit()
+    update_shot_shot_hit()
+    update_alien_hit()
     tanks:update()
     ascore_class.update()
     update_pshot_shield_hit();
   elseif (state=="gameover") then
     pshot:update()
     ashot_class.update()
-    detect_shot_ground_hit()
-    detect_shot_shot_hit()
-    detect_alien_hit()
+    update_shot_ground_hit()
+    update_shot_shot_hit()
+    update_alien_hit()
     ascore_class.update()
     update_pshot_shield_hit();
   end
@@ -453,7 +453,7 @@ function _update()
 
   if (add_update ~= nil) add_update(state)
 end
-function update_detect_fight_keys()
+function update_read_keys()
   if (btn(⬅️) and player.x>base.min) player.x-=1
   if (btn(➡️) and player.x<base.max) player.x+=1
   if ((btn(🅾️) or btn(❎)) and not pshot.vis) then
@@ -521,7 +521,7 @@ function calc_points(points, sx, ax)
   return zones[zone]
 end
 
-function detect_alien_hit()
+function update_alien_hit()
   local does_touch = false
   if (pshot.vis == false) return
   for a in all(alien) do
@@ -565,7 +565,7 @@ function detect_alien_hit()
     end
   end
 end
-function detect_shot_ground_hit()
+function update_shot_ground_hit()
   foreach(ashots, function(a)
     if (base.x <= a.x+1 and a.x <= base.x+base.w) then
       if (a.y+a.size-1 >= base.y) del(ashots, a) -- printh("shot ground1")
@@ -574,7 +574,7 @@ function detect_shot_ground_hit()
     end
   end)
 end
-function detect_shot_shot_hit()
+function update_shot_shot_hit()
   if (not pshot.vis) return
   foreach(ashots, function(a)
     -- printh("a.x: "..a.x..", a.y: "..a.y..", x: "..x..", a.size: ".. a.size)
@@ -590,7 +590,7 @@ function detect_shot_shot_hit()
     end
   end)
 end
-function detect_shot_tank_hit()
+function update_shot_tank_hit()
   foreach(ashots, function(a)
     if ((a.x >= player.x and a.x <= player.x+7) or
         (a.x+1 >= player.x and a.x+1 <= player.x+7))
@@ -614,7 +614,7 @@ function detect_shot_tank_hit()
     end
   end)
 end
-function detect_bonus_hit()
+function update_bonus_hit()
   if (debug) rectfill(bship.x,bship.y,bship.x+14,bship.y+8,1)
   if ((bship.x <= pshot.x and pshot.x < bship.x+14)
       and ((bship.y <= pshot.y and pshot.y <= bship.y+8)
