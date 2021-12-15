@@ -427,6 +427,7 @@ function _update()
     detect_alien_hit()
     a_class.update_generate_shot()
     ascore_class.update()
+    update_pshot_shield_hit();
   elseif (state=="killyou") then
     pshot:update()
     ashot_class.update()
@@ -435,6 +436,7 @@ function _update()
     detect_alien_hit()
     tanks:update()
     ascore_class.update()
+    update_pshot_shield_hit();
   elseif (state=="gameover") then
     pshot:update()
     ashot_class.update()
@@ -442,6 +444,7 @@ function _update()
     detect_shot_shot_hit()
     detect_alien_hit()
     ascore_class.update()
+    update_pshot_shield_hit();
   end
   -- if (shield_class ~= nil and shield_class[0] ~= nil) then
     -- shield_class.shields[0].set(eat, 0, 0)
@@ -626,6 +629,33 @@ function detect_bonus_hit()
     ascore_class.add{x=i, y=j, t=tostr(point), tik=point_tik}
   end
 end
+function update_pshot_shield_hit()
+  if (pshot.vis == false) return
+  foreach(shield_class.shields, function(s) 
+    if ((s.x <= pshot.x and pshot.x <= s.x+s.w)
+        and (s.y <= pshot.y and pshot.y <= s.y+s.h)) then
+      local found = -1
+      local s_x = pshot.x-s.x
+      for y=s.y-pshot.y-pshot.len,s.h do 
+        if (s:get(s_x, y) ~= 0) then
+          found = max(found, y)
+          f_min = found
+        end
+      end
+      if (found > -1) then
+        wipe_st = found-4
+        if (wipe_st < 0) wipe_st = 0
+        wipe_end = found
+        for y=wipe_st,wipe_end do
+          s:set(s_x, y, 0)
+          s:set(s_x+rnd({-1,0,0,0,0,1}), y, 0)
+        end
+        pshot.vis = false
+      end
+    end
+  end)
+end
+
 function draw_shot2()
   if (pshot.vis) then
     line(0,pshot.y,128,pshot.y,8)
