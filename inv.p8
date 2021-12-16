@@ -417,42 +417,31 @@ function _update()
   if (state== "stop") then
   elseif (state=="fight") then
     update_read_keys()
-    pshot:update()
-    ashot_class.update()
     a_class.update_speed()
     a_class.update_alien()
-    update_shot_ground_hit()
-    update_shot_shot_hit()
     update_shot_tank_hit()
-    update_alien_hit()
     a_class.update_generate_shot()
-    ascore_class.update()
-    update_pshot_shield_hit();
+    update_std()
   elseif (state=="killyou") then
-    pshot:update()
-    ashot_class.update()
-    update_shot_ground_hit()
-    update_shot_shot_hit()
-    update_alien_hit()
     tanks:update()
-    ascore_class.update()
-    update_pshot_shield_hit();
+    update_std()
   elseif (state=="gameover") then
-    pshot:update()
-    ashot_class.update()
-    update_shot_ground_hit()
-    update_shot_shot_hit()
-    update_alien_hit()
-    ascore_class.update()
-    update_pshot_shield_hit();
+    update_std()
   end
-  -- if (shield_class ~= nil and shield_class[0] ~= nil) then
-    -- shield_class.shields[0].set(eat, 0, 0)
-    -- eat += 1
-  -- end
 
   if (add_update ~= nil) add_update(state)
 end
+function update_std()
+  pshot:update()
+  ashot_class.update()
+  update_shot_ground_hit()
+  update_shot_shot_hit()
+  update_alien_hit()
+  ascore_class.update()
+  update_pshot_shield_hit()
+  update_ashot_shield()
+end
+
 function update_read_keys()
   if (btn(⬅️) and player.x>base.min) player.x-=1
   if (btn(➡️) and player.x<base.max) player.x+=1
@@ -653,6 +642,39 @@ function update_pshot_shield_hit()
         pshot.vis = false
       end
     end
+  end)
+end
+function update_ashot_shield()
+  foreach(ashots, function(a)
+    foreach(shield_class.shields, function(s)
+      if (((s.x <= a.x and a.x <= s.x+s.w)
+            or (s.x <= a.x+1 and a.x+1 <= s.x+s.w))
+          and ((s.y <= a.y and a.y <= s.y+s.h)
+            or (s.y <= a.y+a.size-1 and a.y+a.size-1 <= s.y+s.h))) then
+        local found = -1
+        local s_x = a.x-s.x
+        local s_y = a.y+a.size-s.y-1
+        for y=0,s_y do
+          if (s:get(s_x, y) ~= 0 or
+              s:get(s_x+1, y) ~= 0) then
+            found = y
+            break
+          end
+        end
+        if (found == -1) return
+        local wipe_st = found
+        local wipe_end = found+4
+        if (wipe_st < 0) wipe_y = 0
+        if (wipe_end > s.h-1) wipe_end = s.h-1
+        for w_y=wipe_st,wipe_end do
+          s:set(s_x, w_y, 0)
+          s:set(s_x+1, w_y, 0)
+          local r = rnd({-1,0,0,0,0,2})
+          if (r ~= 0) s:set(s_x+r, w_y, 0)
+        end
+        del(ashots, a)
+      end
+    end)
   end)
 end
 
