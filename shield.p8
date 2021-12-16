@@ -2,6 +2,25 @@ pico-8 cartridge // http://www.pico-8.com
 version 33
 __lua__
 
+function alt_init()
+  local a_2 = a_class.a_types[2]
+  a_class.ax,a_class.ay = player.x,player.y-30
+  add(alien, a_class:new{spr={10,11}, points=a_2.points, x=0, y=-10, col=col_free})
+  a_class.update_boundary()
+  a_class.update_lowest()
+  -- local v = a_lowest[1]
+  -- ashot_class.add{x=v.x+a_class.ax+3, y=v.y+a_class.ay+3} -- alien shot
+end
+
+function alt_update()
+  local v = a_lowest[1]
+  if (time > 49) return
+  if (time % 10 == 0) ashot_class.add{x=v.x+a_class.ax+3, y=v.y+a_class.ay+3} -- alien shot
+  ashot_class.update()
+  update_shot_ground_hit()
+  update_ashot_shield()
+end
+
 function add_init()
 end
 
@@ -11,7 +30,38 @@ function add_draw()
 end
 
 -- f_min = 0
-function add_update(state)
+function update_ashot_shield()
+  foreach(ashots, function(a)
+    foreach(shield_class.shields, function(s) 
+      if (((s.x <= a.x and a.x <= s.x+s.w)
+            or (s.x <= a.x+1 and a.x+1 <= s.x+s.w))
+          and ((s.y <= a.y and a.y <= s.y+s.h)
+            or (s.y <= a.y+a.size-1 and a.y+a.size-1 <= s.y+s.h))) then
+        local found = -1
+        local s_x = a.x-s.x
+        local s_y = a.y+a.size-s.y-1
+        for y=0,s_y do
+          if (s:get(s_x, y) ~= 0 or
+              s:get(s_x+1, y) ~= 0) then
+            found = y
+            break
+          end
+        end
+        if (found == -1) return
+        local wipe_st = found
+        local wipe_end = found+4
+        if (wipe_st < 0) wipe_y = 0
+        if (wipe_end > s.h-1) wipe_end = s.h-1
+        for w_y=wipe_st,wipe_end do
+          s:set(s_x, w_y, 0)
+          s:set(s_x+1, w_y, 0)
+          local r = rnd({-1,0,0,0,0,2})
+          if (r ~= 0) s:set(s_x+r, w_y, 0)
+        end
+        del(ashots, a)
+      end
+    end)
+  end)
 end
 
 function add_draw_proto()
