@@ -1,10 +1,12 @@
 # Pico8 - Invader
 ## Todo
+- --Shields--
+- --Shields collision shot collison--
+- Sprite get set limit detection
+- Alien shield collision
+- Detect alien reaching ground
 - Flying Bonus ship at top
+- Sound for steps, shot, etc.
 - New ship types
 - reset game after last life lost
-- gameover - screen
-- detect alien reaching ground
-- shields
-- shields collision
-- sound steps, shot
+- Start & gameover - screen
