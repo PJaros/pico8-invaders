@@ -398,6 +398,7 @@ function _init()
   highscore = dget(0)
   if (alt_init ~= nil) then
     alt_init()
+    return
   else
     a_class.setup()
     a_class.update_boundary()
@@ -451,6 +452,11 @@ function update_read_keys()
 end
 
 function _draw()
+  if (alt_draw ~= nil) then
+    alt_draw()
+    return
+  end
+
   cls()
   base:draw()
   tanks:draw()
