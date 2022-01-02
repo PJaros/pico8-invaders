@@ -1,0 +1,57 @@
+pico-8 cartridge // http://www.pico-8.com
+version 33
+__lua__
+
+box_class = {
+  new=function(self,o)
+    -- x,y,w,h
+    o = o or {}
+    o.x = o.x or 0
+    o.y = o.y or 0
+    o.w = o.w or 8
+    o.h = o.h or 8
+    o.draw=function(self, c)
+      c = c or 7
+      rect(self.x,self.y,self.x+self.w,self.y+self.h,c)
+    end
+    o.c=function(self)
+      -- corners
+      return {x0=self.x,y0=self.y,x1=self.x+self.w,y1=self.y+self.h}
+    end
+    -- oo stuff
+    setmetatable(o, self)
+    self.__index = self
+    return o  
+  end
+}
+
+box1 = box_class:new{x=8,y=8,w=7,h=8}
+box2 = box_class:new{x=8,y=0,w=5,h=6}
+
+function do_touch(box_a, box_b)
+  local ca,cb = box_a:c(),box_b:c()
+  return (((ca.x0 <= cb.x0 and cb.x0 <= ca.x1)
+        or (ca.x0 <= cb.x1 and cb.x1 <= ca.x1))
+      and ((ca.y0 <= cb.y0 and cb.y0 <= ca.y1)
+        or (ca.y0 <= cb.y1 and cb.y1 <= ca.y1)))
+end
+
+function _init()
+end
+
+function _draw()
+  cls()
+  local c = 7
+  if do_touch(box1, box2) then c = 8 end
+  box1:draw(c)
+  box2:draw(c)
+  -- cursor(0, 64)
+  -- print(spr1:get(-1,0)..spr1:get(-1,1)..spr1:get(-1,3)..spr1:get(-1,4))
+end
+
+function _update()
+  if (btn(0)) box2.x -=1
+  if (btn(1)) box2.x +=1
+  if (btn(2)) box2.y -=1
+  if (btn(3)) box2.y +=1
+end
