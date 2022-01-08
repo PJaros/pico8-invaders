@@ -472,9 +472,9 @@ function _draw()
   if (state=="game_over") then
     --nothing yet
   end
-  if (state_t == 6) then
-    draw_bonus_ship()
-  end
+  -- if (state_t == 6) then
+  --   draw_bonus_ship()
+  -- end
 
   ashot_class.draw()
   a_class.draw()
@@ -547,7 +547,7 @@ function update_alien_hit()
       -- if (not debug) then
       del(alien, a)
       pshot.vis = false
-      -- endeEEE
+      -- ende
       if (debug) a.col = col_touch
       if (#alien == 0) state="mid"
       -- init_a_lowest()
@@ -610,6 +610,7 @@ function update_shot_tank_hit()
   end)
 end
 function update_bonus_hit()
+  if (not bship.vis) return
   if (debug) rectfill(bship.x,bship.y,bship.x+14,bship.y+8,1)
   if ((bship.x <= pshot.x and pshot.x < bship.x+14)
       and ((bship.y <= pshot.y and pshot.y <= bship.y+8)
@@ -618,14 +619,13 @@ function update_bonus_hit()
     bship.vis = False
     pshot.vis = False
     local point = 100
-    -- local i = bship.x
     local i = (bship.x+(16/2)-((#tostr(point)*4)/2))
     local j = bship.y
     ascore_class.add{x=i, y=j, t=tostr(point), tik=point_tik}
   end
 end
 function update_pshot_shield_hit()
-  if (pshot.vis == false) return
+  if (not pshot.vis) return
   foreach(shield_class.shields, function(s) 
     if ((s.x <= pshot.x and pshot.x <= s.x+s.w)
         and (s.y <= pshot.y and pshot.y <= s.y+s.h)) then
