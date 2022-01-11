@@ -321,6 +321,8 @@ shield_class = {
     local c_idx = o.spridx % 16
     o.start = o.start or 8*shield_class.row+(c_idx*4)
     o.set=function(self, x, y, c)
+      if (x >= self.w or x < 0) return
+      if (y >= self.h or y < 0) return
       local x_d=x/2
       local x_r=x%2
       local pos = self.start+x_d+(y*shield_class.row)
@@ -334,6 +336,8 @@ shield_class = {
       end
     end
     o.get=function(self, x, y)
+      if (x >= self.w or x < 0) return 0
+      if (y >= self.h or y < 0) return 0
       local x_d=x/2
       local x_r=x%2
       local pos = self.start+x_d+(y*shield_class.row)
@@ -344,18 +348,22 @@ shield_class = {
         return band(val,0xf0) >> 4
       end
     end
+    o.corner=function(self)
+      return {x0=self.x,y0=self.y,x1=self.x+self.w,y1=self.y+self.h}
+    end
     o.draw=function(self)
       spr(self.spridx,self.x,self.y,self.w/8,self.h/8)
-      if (debug) rect(self.x, self.y,self.x+self.w-1,self.y+self.h,9)
+      local c = self:corner()
+      if (debug) rect(c.x0,c.y0,c.x1,c.y1,9)
     end
     -- create shield sprite
-    local height = 15 -- height = 16 pixels
-    local w = 20      -- width = 21 pixels
-    local mid = w/2
+    local height = 16 -- height = 16 pixels
+    local w = 21      -- width  = 21 pixels
+    local mid = flr(w/2)
     local notch = 0
     for n=0,w do
       local top = 0
-      if (n <= 3)   top=4-n   -- corner = 3 steps
+      if (n < 3)    top=3-n   -- corner = 3 steps
       if (n >= w-3) top=4-(w-n)
       local d_mid = abs(n - mid)
       local buldge = 0
@@ -377,7 +385,7 @@ shield_class = {
 end}
 
 -- player
-player = sprite_class:new({spr=1, x=mid_x, y=base.y-8})
+player = sprite_class:new({spr=1, x=mid_x+1, y=base.y-8})
 -- shot: length, color, speed
 broken_speed = 1
 col_free,col_touch = 3,10
@@ -472,9 +480,6 @@ function _draw()
   if (state=="game_over") then
     --nothing yet
   end
-  -- if (state_t == 6) then
-  --   draw_bonus_ship()
-  -- end
 
   ashot_class.draw()
   a_class.draw()
