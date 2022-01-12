@@ -14,9 +14,10 @@ box_class = {
       c = c or 7
       rect(self.x,self.y,self.x+self.w,self.y+self.h,c)
     end
-    o.c=function(self)
+    o.corner=function(self)
       -- corners
-      return {x0=self.x,y0=self.y,x1=self.x+self.w,y1=self.y+self.h}
+      return {x0=self.x,         y0=self.y,
+              x1=self.x+self.w-1,y1=self.y+self.h-1}
     end
     -- oo stuff
     setmetatable(o, self)
@@ -29,11 +30,11 @@ box1 = box_class:new{x=8,y=8,w=7,h=8}
 box2 = box_class:new{x=8,y=0,w=5,h=6}
 
 function do_touch(box_a, box_b)
-  local ca,cb = box_a:c(),box_b:c()
-  return (((ca.x0 <= cb.x0 and cb.x0 <= ca.x1)
-        or (ca.x0 <= cb.x1 and cb.x1 <= ca.x1))
-      and ((ca.y0 <= cb.y0 and cb.y0 <= ca.y1)
-        or (ca.y0 <= cb.y1 and cb.y1 <= ca.y1)))
+  local ca,cb = box_a:corner(),box_b:corner()
+  return (((ca.x0 <= cb.x0   and cb.x0 <= ca.x1+1)
+        or (ca.x0 <= cb.x1+1 and cb.x1 <= ca.x1+1))
+      and ((ca.y0 <= cb.y0   and cb.y0 <= ca.y1+1)
+        or (ca.y0 <= cb.y1+1 and cb.y1 <= ca.y1+1)))
 end
 
 function _init()

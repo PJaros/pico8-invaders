@@ -2,7 +2,7 @@ pico-8 cartridge // http://www.pico-8.com
 version 33
 __lua__
 
-test_proc = 6
+test_proc = 7
 
 function alt_init()
   local a_2 = a_class.a_types[2]
@@ -42,38 +42,42 @@ function alt_init()
     -- a_class.setup()
     -- a_class.update_boundary()
     -- a_class.update_lowest()
+  elseif (test_proc == 7) then
+    shield_class.add({spridx=22,x=base.x+base.w-21-shield_class.gap_h,y=base.y-15-16,w=21,h=16})
+    a_class.ax,a_class.ay = player.x,player.y-30
+    add(alien, a_class:new{spr={10,11}, points=a_2.points, x=0, y=0, col=col_free})
+    a_class.update_boundary()
+    a_class.update_lowest()
+    a_class.update_speed()
   end
 end
 
 function alt_update(state, time)
   if (test_proc == 1 and time < 4) then
-    pshot:update()
-    ashot_class.update()
-    update_shot_shot_hit()
+    std_test_update()
   elseif (test_proc == 2 and time < 6) then
-    pshot:update()
-    ashot_class.update()
-    update_shot_shot_hit()
-    update_shot_tank_hit()
-    update_alien_hit()
+    std_test_update()
   elseif (test_proc == 3 and time < 6) then
-    pshot:update()
-    ashot_class.update()
-    update_shot_shot_hit()
-    update_shot_tank_hit()
-    update_alien_hit()
+    std_test_update()
   elseif (test_proc == 4 and time < 8) then
-    pshot:update()
-    ashot_class.update()
-    update_shot_shot_hit()
-    update_shot_tank_hit()
-    update_alien_hit()
+    std_test_update()
   elseif (test_proc == 5) then
   elseif (test_proc == 6) then
     pshot:update()
     update_bonus_hit()
     ascore_class.update()
+  elseif (test_proc == 7 and time < 4) then
+    std_test_update()
+    a_class.update_alien()
   end
+end
+
+function std_test_update()
+    pshot:update()
+    ashot_class.update()
+    update_shot_shot_hit()
+    update_shot_tank_hit()
+    update_alien_hit()
 end
 
 if (test_proc == 5) then
@@ -93,6 +97,7 @@ if (test_proc == 6) then
 end
 
 #include inv.p8
+-- debug=true
 __gfx__
 00000000000c00000000000000000000000000000000000008000080aaaaaaaa0000000000000000e000000e0000000008000080000000000000000000000000
 00000000000c0000000000000000e0000000000a0e0000e088888888aaaaaaaa00000000000000000e0000e00e0000e088888888000000000000000000000000

@@ -349,7 +349,7 @@ shield_class = {
       end
     end
     o.corner=function(self)
-      return {x0=self.x,y0=self.y,x1=self.x+self.w,y1=self.y+self.h}
+      return {x0=self.x,y0=self.y,x1=self.x+self.w-1,y1=self.y+self.h-1}
     end
     o.draw=function(self)
       spr(self.spridx,self.x,self.y,self.w/8,self.h/8)
@@ -361,7 +361,7 @@ shield_class = {
     local w = 21      -- width  = 21 pixels
     local mid = flr(w/2)
     local notch = 0
-    for n=0,w do
+    for n=0,w-1 do
       local top = 0
       if (n < 3)    top=3-n   -- corner = 3 steps
       if (n >= w-3) top=4-(w-n)
@@ -371,7 +371,7 @@ shield_class = {
       elseif (d_mid <= 2) then buldge=4 
       end
       -- if (n == mid) then notch=3 else notch=0 end
-      for y=top,height+notch-buldge do
+      for y=top,height+notch-buldge-1 do
         o:set(n,y,o.c)
       end
     end
