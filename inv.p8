@@ -449,6 +449,7 @@ function update_std()
   ascore_class.update()
   update_pshot_shield_hit()
   update_ashot_shield()
+  update_alien_shield_touch()
 end
 
 function update_read_keys()
@@ -687,6 +688,39 @@ function update_ashot_shield()
       end
     end)
   end)
+end
+function update_alien_shield_touch()
+  for a in all(alien) do
+    -- if (debug) foreach(alien, function(a) rect(a.x+a_class.ax,a.y+a_class.ay,a.x+a_class.ax+7,a.y+a_class.ay+7, a.col) end)
+    -- rect(a.x+a_class.ax,a.y+a_class.ay,a.x+a_class.ax+7,a.y+a_class.ay+7, a.col) end)
+    local ca = {x0=a.x+a_class.ax,  y0=a.y+a_class.ay,
+                x1=a.x+a_class.ax+7,y1=a.y+a_class.ay+7}
+    for s in all(shield_class.shields) do
+      local cb = s:corner()
+      if (do_touch(ca, cb)) then
+        -- hier die überlappenden Pixel im Shield löschen
+        local x0 = max(ca.x0, cb.x0)
+        local x1 = min(ca.x1, cb.x1)
+        local y0 = max(ca.y0, cb.y0)
+        local y1 = min(ca.y1, cb.y1)
+        -- if (y0>y1) y0,y1 = y1,y0
+        -- if (x0>x1) x0,x1 = x1,x0
+        for xn=x0,x1 do
+          for yn=y0,y1 do
+            s:set(xn-s.x,yn-s.y,0)
+          end
+        end
+      end
+    end
+  end
+end
+
+function do_touch(ca, cb)
+  -- local ca,cb = box_a:corner(),box_b:corner()
+  return (((ca.x0 <= cb.x0 and cb.x0 <= ca.x1)
+        or (ca.x0 <= cb.x1 and cb.x1 <= ca.x1))
+      and ((ca.y0 <= cb.y0 and cb.y0 <= ca.y1)
+        or (ca.y0 <= cb.y1 and cb.y1 <= ca.y1)))
 end
 
 function draw_shot2()

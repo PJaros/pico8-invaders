@@ -12,7 +12,7 @@ box_class = {
     o.h = o.h or 8
     o.draw=function(self, c)
       c = c or 7
-      rect(self.x,self.y,self.x+self.w,self.y+self.h,c)
+      rect(self.x,self.y,self.x+self.w-1,self.y+self.h-1,c)
     end
     o.corner=function(self)
       -- corners
@@ -26,15 +26,15 @@ box_class = {
   end
 }
 
-box1 = box_class:new{x=8,y=8,w=7,h=8}
+box1 = box_class:new{x=8,y=8,w=10,h=9}
 box2 = box_class:new{x=8,y=0,w=5,h=6}
 
 function do_touch(box_a, box_b)
   local ca,cb = box_a:corner(),box_b:corner()
-  return (((ca.x0 <= cb.x0   and cb.x0 <= ca.x1+1)
-        or (ca.x0 <= cb.x1+1 and cb.x1 <= ca.x1+1))
-      and ((ca.y0 <= cb.y0   and cb.y0 <= ca.y1+1)
-        or (ca.y0 <= cb.y1+1 and cb.y1 <= ca.y1+1)))
+  return (((ca.x0 <= cb.x0 and cb.x0 <= ca.x1)
+        or (ca.x0 <= cb.x1 and cb.x1 <= ca.x1))
+      and ((ca.y0 <= cb.y0 and cb.y0 <= ca.y1)
+        or (ca.y0 <= cb.y1 and cb.y1 <= ca.y1)))
 end
 
 function _init()
@@ -46,7 +46,21 @@ function _draw()
   if do_touch(box1, box2) then c = 8 end
   box1:draw(c)
   box2:draw(c)
-  -- cursor(0, 64)
+  local ca,cb = box1:corner(),box2:corner()
+  local x0 = max(ca.x0, cb.x0)
+  local x1 = min(ca.x1, cb.x1)
+  local y0 = max(ca.y0, cb.y0)
+  local y1 = min(ca.y1, cb.y1)
+  if do_touch(box1, box2) then 
+    -- rectfill(x0,y0,x1,y1,14)
+    for xn=x0,x1 do
+      for yn=y0,y1 do
+        pset(xn,yn,13)
+      end
+    end
+  end
+  cursor(0, 64)
+  print(tostring(ca).."\n"..tostring(cb), 14)
   -- print(spr1:get(-1,0)..spr1:get(-1,1)..spr1:get(-1,3)..spr1:get(-1,4))
 end
 
@@ -55,4 +69,14 @@ function _update()
   if (btn(1)) box2.x +=1
   if (btn(2)) box2.y -=1
   if (btn(3)) box2.y +=1
+end
+
+function tostring(any)
+  if (type(any)~="table") return tostr(any)
+  local str = "{"
+  for k,v in pairs(any) do
+    if (str~="{") str=str..","
+    str=str..tostring(k).."="..tostring(v)
+  end
+  return str.."}"
 end

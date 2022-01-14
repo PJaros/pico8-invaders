@@ -66,9 +66,10 @@ function alt_update(state, time)
     pshot:update()
     update_bonus_hit()
     ascore_class.update()
-  elseif (test_proc == 7 and time < 4) then
+  elseif (test_proc == 7 and time < 30) then
     std_test_update()
     a_class.update_alien()
+    update_alien_shield_touch()
   end
 end
 
