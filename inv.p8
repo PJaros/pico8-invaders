@@ -706,16 +706,11 @@ function update_alien_shield_touch()
                 x1=a.x+a_class.ax+7,y1=a.y+a_class.ay+7}
     for s in all(shield_class.shields) do
       local cb = s:corner()
-      if (do_touch(ca, cb)) then
+      local o = overlap(ca,cb)
+      if (o.x0<=o.x1 and o.y0<=o.y1) then
         -- hier die überlappenden Pixel im Shield löschen
-        local x0 = max(ca.x0, cb.x0)
-        local x1 = min(ca.x1, cb.x1)
-        local y0 = max(ca.y0, cb.y0)
-        local y1 = min(ca.y1, cb.y1)
-        -- if (y0>y1) y0,y1 = y1,y0
-        -- if (x0>x1) x0,x1 = x1,x0
-        for xn=x0,x1 do
-          for yn=y0,y1 do
+        for xn=o.x0,o.x1 do
+          for yn=o.y0,o.y1 do
             s:set(xn-s.x,yn-s.y,0)
           end
         end
@@ -724,12 +719,16 @@ function update_alien_shield_touch()
   end
 end
 
+function overlap(ca, cb)
+  return {x0=max(ca.x0, cb.x0),
+          x1=min(ca.x1, cb.x1),
+          y0=max(ca.y0, cb.y0),
+          y1=min(ca.y1, cb.y1)}
+end 
+
 function do_touch(ca, cb)
-  -- local ca,cb = box_a:corner(),box_b:corner()
-  return (((ca.x0 <= cb.x0 and cb.x0 <= ca.x1)
-        or (ca.x0 <= cb.x1 and cb.x1 <= ca.x1))
-      and ((ca.y0 <= cb.y0 and cb.y0 <= ca.y1)
-        or (ca.y0 <= cb.y1 and cb.y1 <= ca.y1)))
+  local o = overlap(ca,cb)
+  return o.x0<=o.x1 and o.y0<=o.y1
 end
 
 function draw_shot2()

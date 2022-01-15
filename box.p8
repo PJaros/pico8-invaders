@@ -10,9 +10,9 @@ box_class = {
     o.y = o.y or 0
     o.w = o.w or 8
     o.h = o.h or 8
-    o.draw=function(self, c)
-      c = c or 7
-      rect(self.x,self.y,self.x+self.w-1,self.y+self.h-1,c)
+    o.draw=function(self, color)
+      local c = self:corner()
+      rect(c.x0,c.y0,c.x1,c.y1,color)
     end
     o.corner=function(self)
       -- corners
@@ -27,17 +27,18 @@ box_class = {
 }
 
 box1 = box_class:new{x=8,y=8,w=10,h=9}
-box2 = box_class:new{x=8,y=0,w=5,h=6}
+box2 = box_class:new{x=8,y=0,w=5,h=15}
+
+function overlap(ca, cb)
+  return {x0=max(ca.x0, cb.x0),
+          x1=min(ca.x1, cb.x1),
+          y0=max(ca.y0, cb.y0),
+          y1=min(ca.y1, cb.y1)}
+end 
 
 function do_touch(ca, cb)
-  return (((ca.x0 <= cb.x0 and cb.x0 <= ca.x1)
-        or (ca.x0 <= cb.x1 and cb.x1 <= ca.x1))
-      and ((ca.y0 <= cb.y0 and cb.y0 <= ca.y1)
-        or (ca.y0 <= cb.y1 and cb.y1 <= ca.y1)))
-    or   (((cb.x0 <= ca.x0 and ca.x0 <= cb.x1)
-        or (cb.x0 <= ca.x1 and ca.x1 <= cb.x1))
-      and ((cb.y0 <= ca.y0 and ca.y0 <= cb.y1)
-        or (cb.y0 <= ca.y1 and ca.y1 <= cb.y1)))
+  local o = overlap(ca,cb)
+  return o.x0<=o.x1 and o.y0<=o.y1
 end
 
 function _init()
@@ -47,18 +48,15 @@ function _draw()
   cls()
   local c = 7
   local ca,cb = box1:corner(),box2:corner()
-  -- if do_touch(ca, cb) then c = 8 end
-  if do_touch(cb, ca) then c = 8 end
+  local o = overlap(ca,cb)
+  local do_overlap = (o.x0<=o.x1 and o.y0<=o.y1)
+  if (do_overlap) c = 8
   box1:draw(c)
   box2:draw(c)
-  local x0 = max(ca.x0, cb.x0)
-  local x1 = min(ca.x1, cb.x1)
-  local y0 = max(ca.y0, cb.y0)
-  local y1 = min(ca.y1, cb.y1)
-  if do_touch(ca, cb) then 
-    -- rectfill(x0,y0,x1,y1,14)
-    for xn=x0,x1 do
-      for yn=y0,y1 do
+  if (do_overlap) then 
+    -- rectfill(o.x0,o.y0,o.x1,o.y1,14)
+    for xn=o.x0,o.x1 do
+      for yn=o.y0,o.y1 do
         pset(xn,yn,13)
       end
     end
