@@ -44,7 +44,7 @@ function alt_init()
     -- a_class.update_lowest()
   elseif (test_proc == 7) then
     shield_class.add({spridx=22,x=base.x+base.w-21-shield_class.gap_h,y=base.y-15-16,w=21,h=16})
-    a_class.ax,a_class.ay = player.x,player.y-30
+    a_class.ax,a_class.ay = player.x,player.y-22
     add(alien, a_class:new{spr={10,11}, points=a_2.points, x=0, y=0, col=col_free})
     a_class.update_boundary()
     a_class.update_lowest()

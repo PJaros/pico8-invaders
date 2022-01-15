@@ -1,4 +1,4 @@
-pico-8 cartridge // http://www.pico-8.com
+alien pico-8 cartridge // http://www.pico-8.com
 version 33
 __lua__
 -- general
@@ -354,7 +354,16 @@ shield_class = {
     o.draw=function(self)
       spr(self.spridx,self.x,self.y,self.w/8,self.h/8)
       local c = self:corner()
-      if (debug) rect(c.x0,c.y0,c.x1,c.y1,9)
+      if (debug) then 
+        rect(c.x0,c.y0,c.x1,c.y1,9)
+        local a = alien[1]
+        local ca = {x0=a.x+a_class.ax,  y0=a.y+a_class.ay,
+                    x1=a.x+a_class.ax+7,y1=a.y+a_class.ay+7}
+        local bool = do_touch(c, ca)
+        -- local bool = do_touch(ca, c)
+        cursor(0, self.y-32)
+        print(tostring(c).."\n"..tostring(ca).."\n"..tostr(bool))
+      end
     end
     -- create shield sprite
     local height = 16 -- height = 16 pixels
