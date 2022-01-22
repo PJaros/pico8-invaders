@@ -542,11 +542,13 @@ function calc_points(points, sx, ax)
 end
 
 function update_alien_hit()
-  if (pshot.vis == false) return
+  if (not pshot.vis) return
   local cb = pshot:corner()
-  foreach(alien, function(a)
+  for a in all(alien) do
+    if (not pshot.vis) return -- pshot gone, no more detecting hits
     local ca = a:corner()
     if do_touch(ca,cb) then
+      pshot.vis = false
       local points = a.points
       local zones = {}
       for i = 1,#points*2 do
@@ -567,16 +569,11 @@ function update_alien_hit()
         dset(0, highscore)
       end
       del(alien, a)
-      pshot.vis = false
-      if (debug) a.col = col_touch
       if (#alien == 0) state="mid"
       a_class.update_lowest()
       a_class.update_boundary()
-      return -- no more detecting hits
-    elseif (debug) then
-      a.col = col_free
     end
-  end)
+  end
 end
 function update_shot_ground_hit()
   foreach(ashots, function(a)
@@ -671,10 +668,6 @@ function update_ashot_shield()
     foreach(shield_class.shields, function(s)
       local cb = s:corner()
       if do_touch(ca, cb) then
-      -- if (((s.x <= a.x and a.x <= s.x+s.w)
-      --       or (s.x <= a.x+1 and a.x+1 <= s.x+s.w))
-      --     and ((s.y <= a.y and a.y <= s.y+s.h)
-      --       or (s.y <= a.y+a.size-1 and a.y+a.size-1 <= s.y+s.h))) then
         local found = -1
         local s_x = a.x-s.x
         local s_y = a.y+a.size-s.y-1
