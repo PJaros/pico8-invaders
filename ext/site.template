@@ -1,0 +1,11 @@
+server {
+  listen 0.0.0.0:80;
+
+  server_name ${NGINX_HOST};
+  rewrite_log on;
+
+  access_log /dev/stdout main;
+  error_log /dev/stdout info;
+
+  root /opt/site;
+}
