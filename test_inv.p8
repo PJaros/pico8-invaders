@@ -2,7 +2,7 @@ pico-8 cartridge // http://www.pico-8.com
 version 33
 __lua__
 
-test_proc = 7
+test_proc = 5
 
 function alt_init()
   local a_2 = a_class.a_types[2]
@@ -23,7 +23,7 @@ function alt_init()
     pshot.vis,pshot.x,pshot.y = true,player.x+3,player.y -- tank shoot
   elseif (test_proc == 3) then
     a_class.ax,a_class.ay = player.x,player.y-30
-    add(alien, a_class:new{spr={10,11}, points=a_2.points, x=4, y=0, col=col_free})
+    add(alien, a_class:new{spr={10,11}, points=a_2.points, x=4-7, y=0, col=col_free})
     a_class.update_boundary()
     a_class.update_lowest()
     local v = a_lowest[1]
@@ -53,7 +53,7 @@ function alt_init()
 end
 
 function alt_update(state, time)
-  if (test_proc == 1 and time < 4) then
+  if (test_proc == 1 and time < 5) then
     std_test_update()
   elseif (test_proc == 2 and time < 6) then
     std_test_update()

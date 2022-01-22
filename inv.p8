@@ -1,4 +1,4 @@
-alien pico-8 cartridge // http://www.pico-8.com
+pico-8 cartridge // http://www.pico-8.com
 version 33
 __lua__
 -- general
@@ -134,10 +134,17 @@ ashot_class = {
     o.draw=function(self) 
       for i=0,self.size-1 do
         pset(self.x+((self.y+i)%2), self.y+i, ashot_class.color)
+        if (debug_shot) then
+          local c=self:corner()
+          rect(c.x0,c.y0,c.x1,c.y1,13)
+        end
       end
     end
     o.update=function(self)
       self.y += ashot_class.speed
+    end
+    o.corner=function(self) 
+      return {x0=self.x,y0=self.y,x1=self.x+1,y1=self.y+self.size-1} 
     end
     setmetatable(o, self)
     self.__index = self
@@ -145,7 +152,7 @@ ashot_class = {
 end}
 
 pshot_class={
-  len=4, color=7, speed=5,
+  len=5, color=7, speed=5,
   new=function(self, o)
     -- x, y, vis
     if (not o) stop("need parameters to create pshot")
@@ -158,8 +165,15 @@ pshot_class={
         self.vis = false
       end
     end
+    o.corner=function(self) 
+      return {x0=self.x,y0=self.y,x1=self.x,y1=self.y+self.len-1} 
+    end
     o.draw=function(self)
-      if (self.vis) line(self.x,self.y,self.x,self.y+self.len,pshot_class.color)
+      if (self.vis) line(self.x,self.y,self.x,self.y+self.len-1,pshot_class.color)
+      if (debug_shot) then
+        local c=self:corner()
+        rect(c.x0,c.y0,c.x1,c.y1,13)
+      end
     end
     setmetatable(o, self)
     self.__index = self
@@ -216,9 +230,11 @@ a_class = {
   end,
   draw=function()
     -- draw_alien
-    if (debug) rect(a_class.axmin+a_class.ax,a_class.aymin+a_class.ay,a_class.axmax+a_class.ax,a_class.aymax+a_class.ay, 7)
-    if (debug) foreach(alien, function(a) rect(a.x+a_class.ax,a.y+a_class.ay,a.x+a_class.ax+7,a.y+a_class.ay+7, a.col) end)
-    if (debug) foreach(a_lowest, function(a) rect(a.x+a_class.ax,a.y+a_class.ay,a.x+a_class.ax+7,a.y+a_class.ay+7, 9) end)
+    if (debug) then
+      rect(a_class.axmin+a_class.ax,a_class.aymin+a_class.ay,a_class.axmax+a_class.ax,a_class.aymax+a_class.ay, 7)
+      foreach(alien, function(a) draw_corner(a, a.col) end)
+      foreach(a_lowest, function(a) draw_corner(a, 9) end)
+    end
     foreach(alien, function(a) a:draw() end)
   end,
   update_boundary=function()
@@ -226,23 +242,24 @@ a_class = {
     if (#alien == 0) then
       a_class.axmin,a_class.axmax,a_class.aymax,a_class.aymin = 0,0,0,0
     else
-      a_class.axmin,a_class.aymin,a_class.axmax,a_class.aymax = alien[1].x,alien[1].y,alien[1].x+7,alien[1].y+7
-      for am in all(alien) do
+      local c=alien[1]:corner()
+      a_class.axmin,a_class.aymin,a_class.axmax,a_class.aymax = c.x0-a_class.ax,c.y0-a_class.ay,c.x1-a_class.ax,c.y1-a_class.ay
+      foreach(alien, function(am)
         local xmin,ymin,xmax,ymax=am.x,am.y,am.x+7,am.y+7
         if (xmin < a_class.axmin) a_class.axmin = xmin
         if (ymin < a_class.aymin) a_class.aymin = ymin
         if (xmax > a_class.axmax) a_class.axmax = xmax
         if (ymax > a_class.aymax) a_class.aymax = ymax
-      end
+      end)
     end
   end,
   update_lowest=function()
     -- init_a_lowest
     local column={}
     a_lowest={}
-    for a in all(alien) do
+    foreach(alien, function(a)
       if (column[a.x] == nil or column[a.x].y < a.y) column[a.x] = a
-    end
+    end)
     for _,v in pairs(column) do
       add(a_lowest, v)
     end
@@ -292,6 +309,10 @@ a_class = {
     o = o or {}
     o.draw=function(self) 
       spr(self.spr[a_class.as], self.x+a_class.ax, self.y+a_class.ay)
+    end
+    o.corner=function(self)
+      return {x0=self.x+a_class.ax,y0=self.y+a_class.ay,
+              x1=self.x+a_class.ax+7,y1=self.y+a_class.ay+7}
     end
     setmetatable(o, self)
     self.__index = self
@@ -353,17 +374,6 @@ shield_class = {
     end
     o.draw=function(self)
       spr(self.spridx,self.x,self.y,self.w/8,self.h/8)
-      local c = self:corner()
-      if (debug) then 
-        rect(c.x0,c.y0,c.x1,c.y1,9)
-        local a = alien[1]
-        local ca = {x0=a.x+a_class.ax,  y0=a.y+a_class.ay,
-                    x1=a.x+a_class.ax+7,y1=a.y+a_class.ay+7}
-        local bool = do_touch(c, ca)
-        -- local bool = do_touch(ca, c)
-        cursor(0, self.y-32)
-        print(tostring(c).."\n"..tostring(ca).."\n"..tostr(bool))
-      end
     end
     -- create shield sprite
     local height = 16 -- height = 16 pixels
@@ -407,7 +417,7 @@ score,highscore,score_width = 0,0,5
 state,state_k,state_b="fight","",""
 -- debug
 debug,debug_shot=false,false
--- debug,debug_shot=true,false
+-- debug,debug_shot=true,true
 
 function _init()
   time = 0
@@ -482,10 +492,10 @@ function _draw()
     player:draw()
   end 
   pshot:draw()
-  if (debug_shot) then
-    draw_shot2()
-    draw_shot3()
-  end
+  -- if (debug_shot) then
+  --   draw_shot2()
+  --   draw_shot3()
+  -- end
 
   if (state=="game_over") then
     --nothing yet
@@ -525,21 +535,18 @@ function calc_points(points, sx, ax)
     if (i <= #points) then add(zones, points[i])
     else add(zones, points[#points-(i-#points)]) end
   end
-  printh("sx - ax:"..tostr(sx - ax)..", ((sx - ax) / 8: "..tostr((sx - ax) / 8)..", flr(((sx - ax) / 8): "..tostr(flr(((sx - ax) / 8))))
+  -- printh("sx - ax:"..tostr(sx - ax)..", ((sx - ax) / 8: "..tostr((sx - ax) / 8)..", flr(((sx - ax) / 8): "..tostr(flr(((sx - ax) / 8))))
   local zone = flr(((sx - ax) / 8) * #zones) + 1
   -- printh("zones: "..tostring(zones))
   return zones[zone]
 end
 
 function update_alien_hit()
-  local does_touch = false
   if (pshot.vis == false) return
-  for a in all(alien) do
-    if ((a_class.ax+a.x <= pshot.x and pshot.x < a_class.ax+a.x+8)
-        and ((a_class.ay+a.y <= pshot.y and pshot.y <= a_class.ay+a.y+8)
-         or  (a_class.ay+a.y <= pshot.y+pshot.len and pshot.y+pshot.len <= a_class.ay+a.y+8)))
-    then
-      does_touch = true
+  local cb = pshot:corner()
+  foreach(alien, function(a)
+    local ca = a:corner()
+    if do_touch(ca,cb) then
       local points = a.points
       local zones = {}
       for i = 1,#points*2 do
@@ -559,21 +566,17 @@ function update_alien_hit()
         highscore = score
         dset(0, highscore)
       end
-      -- if (not debug) then
       del(alien, a)
       pshot.vis = false
-      -- ende
       if (debug) a.col = col_touch
       if (#alien == 0) state="mid"
-      -- init_a_lowest()
       a_class.update_lowest()
-      --  init_a_boundary()
       a_class.update_boundary()
-      if (not debug) return
+      return -- no more detecting hits
     elseif (debug) then
       a.col = col_free
     end
-  end
+  end)
 end
 function update_shot_ground_hit()
   foreach(ashots, function(a)
@@ -586,40 +589,36 @@ function update_shot_ground_hit()
 end
 function update_shot_shot_hit()
   if (not pshot.vis) return
+  local ca = pshot:corner()
   foreach(ashots, function(a)
     -- printh("a.x: "..a.x..", a.y: "..a.y..", x: "..x..", a.size: ".. a.size)
     -- printh(" s.x: "..pshot.x..",  s.y: "..pshot.y..", s.len: "..pshot.len)
     -- printh("a.y+a.size: "..a.y+a.size..", s.y+s.len: "..pshot.y+pshot.len)
-    if (a.x == pshot.x or a.x+1 == pshot.x) then
-      if ((a.y+a.size >= pshot.y and a.y+a.size <= pshot.y+pshot.len)
-          or (a.y >= pshot.y and a.y+a.size <= pshot.y)) then
-        -- printh("killshot!")
-        del(ashots, a)
-        pshot.vis = false
-      end
+    local cb = a:corner()
+    if do_touch(ca,cb) then
+      -- printh("killshot!")
+      del(ashots, a)
+      pshot.vis = false
     end
   end)
 end
 function update_shot_tank_hit()
+  local ca = {x0=player.x,y0=player.y,x1=player.x+7,y1=player.y+6}
   foreach(ashots, function(a)
-    if ((a.x >= player.x and a.x <= player.x+7) or
-        (a.x+1 >= player.x and a.x+1 <= player.x+7))
-    then
-      if ((a.y+a.size >= player.y+3 and a.y+a.size <= player.y+8)
-          or (a.y >= player.y+3 and a.y <= player.y+8)) then
-        del(ashots, a)
-        if (#tanks.extra_tank == 0) then
-          state = "gameover"
-        else
-          state,state_k="killyou","to_mid"
-          local p = a.x-player.x
-          tanks.moving = sprite_class:new{x=player.x, y=player.y, spr=3}
-          if (2 <= p and p < 4) then
-            tanks.moving.spr = 2
-            if (rnd(1) < 0.5) tanks.moving.flip = true
-          elseif (p >= 4) then tanks.moving.flip = true end
-        -- printh("killyou!, p: "..p..", spr: "..tanks.moving.spr..", flip: "..tostr(tanks.moving. flip))
-        end
+    local cb = a:corner()
+    if do_touch(ca,cb) then
+      del(ashots, a)
+      if (#tanks.extra_tank == 0) then
+        state = "gameover"
+      else
+        state,state_k="killyou","to_mid"
+        local p = a.x-player.x
+        tanks.moving = sprite_class:new{x=player.x, y=player.y, spr=3}
+        if (2 <= p and p < 4) then
+          tanks.moving.spr = 2
+          if (rnd(1) < 0.5) tanks.moving.flip = true
+        elseif (p >= 4) then tanks.moving.flip = true end
+      -- printh("killyou!, p: "..p..", spr: "..tanks.moving.spr..", flip: "..tostr(tanks.moving. flip))
       end
     end
   end)
@@ -641,9 +640,10 @@ function update_bonus_hit()
 end
 function update_pshot_shield_hit()
   if (not pshot.vis) return
-  foreach(shield_class.shields, function(s) 
-    if ((s.x <= pshot.x and pshot.x <= s.x+s.w)
-        and (s.y <= pshot.y and pshot.y <= s.y+s.h)) then
+  local ca = pshot:corner()
+  foreach(shield_class.shields, function(s)
+    local cb = s:corner()
+    if do_touch(ca, cb) then
       local found = -1
       local s_x = pshot.x-s.x
       for y=s.y-pshot.y-pshot.len,s.h do 
@@ -667,11 +667,14 @@ function update_pshot_shield_hit()
 end
 function update_ashot_shield()
   foreach(ashots, function(a)
+    local ca = a:corner()
     foreach(shield_class.shields, function(s)
-      if (((s.x <= a.x and a.x <= s.x+s.w)
-            or (s.x <= a.x+1 and a.x+1 <= s.x+s.w))
-          and ((s.y <= a.y and a.y <= s.y+s.h)
-            or (s.y <= a.y+a.size-1 and a.y+a.size-1 <= s.y+s.h))) then
+      local cb = s:corner()
+      if do_touch(ca, cb) then
+      -- if (((s.x <= a.x and a.x <= s.x+s.w)
+      --       or (s.x <= a.x+1 and a.x+1 <= s.x+s.w))
+      --     and ((s.y <= a.y and a.y <= s.y+s.h)
+      --       or (s.y <= a.y+a.size-1 and a.y+a.size-1 <= s.y+s.h))) then
         local found = -1
         local s_x = a.x-s.x
         local s_y = a.y+a.size-s.y-1
@@ -699,12 +702,9 @@ function update_ashot_shield()
   end)
 end
 function update_alien_shield_touch()
-  for a in all(alien) do
-    -- if (debug) foreach(alien, function(a) rect(a.x+a_class.ax,a.y+a_class.ay,a.x+a_class.ax+7,a.y+a_class.ay+7, a.col) end)
-    -- rect(a.x+a_class.ax,a.y+a_class.ay,a.x+a_class.ax+7,a.y+a_class.ay+7, a.col) end)
-    local ca = {x0=a.x+a_class.ax,  y0=a.y+a_class.ay,
-                x1=a.x+a_class.ax+7,y1=a.y+a_class.ay+7}
-    for s in all(shield_class.shields) do
+  foreach(alien, function(a)
+    local ca = a:corner()
+    foreach(shield_class.shields, function(s)
       local cb = s:corner()
       local o = overlap(ca,cb)
       if (o.x0<=o.x1 and o.y0<=o.y1) then
@@ -715,17 +715,20 @@ function update_alien_shield_touch()
           end
         end
       end
-    end
-  end
+    end)
+  end)
 end
 
-function overlap(ca, cb)
-  return {x0=max(ca.x0, cb.x0),
-          x1=min(ca.x1, cb.x1),
-          y0=max(ca.y0, cb.y0),
-          y1=min(ca.y1, cb.y1)}
+function draw_corner(obj,col) 
+  local c=obj:corner()
+  rect(c.x0,c.y0,c.x1,c.y1,col)
+end
+function overlap(ca,cb)
+  return {x0=max(ca.x0,cb.x0),
+          x1=min(ca.x1,cb.x1),
+          y0=max(ca.y0,cb.y0),
+          y1=min(ca.y1,cb.y1)}
 end 
-
 function do_touch(ca, cb)
   local o = overlap(ca,cb)
   return o.x0<=o.x1 and o.y0<=o.y1
