@@ -2,7 +2,7 @@ pico-8 cartridge // http://www.pico-8.com
 version 33
 __lua__
 
-test_proc = 6
+test_proc = 8
 
 function alt_init()
   if (test_proc == 1) then
@@ -28,6 +28,9 @@ function alt_init()
   elseif (test_proc == 7) then
     shield_class.add({spridx=22,x=base.x+base.w-21-shield_class.gap_h,y=base.y-15-16,w=21,h=16})
     std_test_setup(0)
+    a_class.update_speed()
+  elseif (test_proc == 8) then
+    local v = std_test_setup(0)
     a_class.update_speed()
   end
 end
@@ -58,6 +61,9 @@ function alt_update(state, time)
     std_test_update()
     a_class.update_alien()
     update_alien_shield_touch()
+  elseif (test_proc == 8 and time < 8) then
+    std_test_update()
+    a_class.update_alien()
   end
 end
 
