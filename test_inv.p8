@@ -6,17 +6,17 @@ test_proc = 8
 
 function alt_init()
   if (test_proc == 1) then
-    local v = std_test_setup(0)
+    local v = std_test_setup(0,-10)
     ashot_class.add{x=v.x+a_class.ax+3, y=v.y+a_class.ay+3} -- alien shot
     pshot.vis,pshot.x,pshot.y = true,player.x+3,player.y -- tank shoot
   elseif (test_proc == 2) then
-    local v = std_test_setup(-4)
+    local v = std_test_setup(-4,-10)
     pshot.vis,pshot.x,pshot.y = true,player.x+3,player.y -- tank shoot
   elseif (test_proc == 3) then
-    local v = std_test_setup(4-7)
+    local v = std_test_setup(4-7,-10)
     pshot.vis,pshot.x,pshot.y = true,player.x+3,player.y -- tank shoot
   elseif (test_proc == 4) then
-    local v = std_test_setup(0)
+    local v = std_test_setup(0,-10)
     ashot_class.add{x=v.x+a_class.ax+3, y=v.y+a_class.ay+3} -- alien shot
   elseif (test_proc == 5) then
   elseif (test_proc == 6) then
@@ -26,18 +26,20 @@ function alt_init()
     -- a_class.update_boundary()
     -- a_class.update_lowest()
   elseif (test_proc == 7) then
+    -- alien touching shield
     shield_class.add({spridx=22,x=base.x+base.w-21-shield_class.gap_h,y=base.y-15-16,w=21,h=16})
-    std_test_setup(0)
+    std_test_setup(0,-10)
     a_class.update_speed()
   elseif (test_proc == 8) then
-    local v = std_test_setup(0)
+    -- game over with touching base
+    std_test_setup(0,-a_class.adowni)
     a_class.update_speed()
   end
 end
 
-function std_test_setup(ax)
-  a_class.ax,a_class.ay = player.x,player.y-30
-  add(alien, a_class:new{spr={10,11}, points=a_class.a_types[2].points, x=ax, y=0, col=col_free})
+function std_test_setup(rax, ray)
+  a_class.ax,a_class.ay = player.x+rax,player.y
+  add(alien, a_class:new{spr={10,11}, points=a_class.a_types[2].points, x=0, y=ray, col=col_free})
   a_class.update_boundary()
   a_class.update_lowest()
   return a_lowest[1]
@@ -61,7 +63,7 @@ function alt_update(state, time)
     std_test_update()
     a_class.update_alien()
     update_alien_shield_touch()
-  elseif (test_proc == 8 and time < 8) then
+  elseif (test_proc == 8 and time < 30) then
     std_test_update()
     a_class.update_alien()
   end
