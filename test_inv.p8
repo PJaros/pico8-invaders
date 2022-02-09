@@ -2,6 +2,25 @@ pico-8 cartridge // http://www.pico-8.com
 version 33
 __lua__
 
+gameover_class = {new = function(self, o)
+  o = o or {}
+  o.squares = {}
+  o.add=function(self, obj)
+    c = obj:corner()
+    x0,y0,x1,y1=c.x0,c.y0,c.x1,c.y1
+    add(self.squares, c)
+  end
+  o.update=function(self)
+  end
+  o.draw=function(self)
+    foreach(self.squares, function(c) rectfill(c.x0,c.y0,c.x1,c.y1,5) end)
+  end
+  setmetatable(o, self)
+  self.__index = self
+  return o
+end}
+gameover = gameover_class:new()
+
 test_proc = 8
 
 function alt_init()
@@ -34,6 +53,7 @@ function alt_init()
     -- game over with touching base
     std_test_setup(0,-a_class.adowni)
     a_class.update_speed()
+    gameover:add(alien[1])
   end
 end
 
@@ -66,6 +86,7 @@ function alt_update(state, time)
   elseif (test_proc == 8 and time < 30) then
     std_test_update()
     a_class.update_alien()
+    gameover:add(alien[1])
   end
 end
 
@@ -90,6 +111,12 @@ end
 if (test_proc == 6) then
   add_draw = function()
     draw_bonus_ship()
+  end
+end
+
+if (test_proc == 8) then
+  add_draw = function()
+    gameover:draw()
   end
 end
 

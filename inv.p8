@@ -486,6 +486,7 @@ function _draw()
   end
 
   cls()
+  if (add_draw ~= nil) add_draw()
   base:draw()
   tanks:draw()
   if (state!="killyou") then
@@ -506,7 +507,6 @@ function _draw()
   ascore_class.draw()
   shield_class.draw()
   draw_score()
-  if (add_draw ~= nil) add_draw()
 end
 function draw_bonus_ship()
   if (not bship.vis) return
